@@ -5912,7 +5912,7 @@ function payWaParts(row){
   for(const[label,kind]of PAY_WA_FIELDS){
     const i=idx(label);if(i<0)continue;let v=get(i);
     if(kind==='t'){if(label==='اسم الطيار')v=name;if(v&&v!=='-')lines.push('• '+label+': '+v);continue}
-    let n=payMetricNumber(v);if(!n||!isFinite(n))continue;if(kind==='a')n=Math.abs(n);
+    let n=payMetricNumber(v);if(!isFinite(n))n=0;if(!n&&label!=='صافي القبض')continue;if(kind==='a')n=Math.abs(n);
     lines.push('• '+label+': '+payWaFmt(n));
   }
   const head=[];for(const label of ['كود الطيار','المدينة']){const i=idx(label),v=i<0?'':get(i);if(v&&v!=='-')head.push('• '+label+': '+v)}
