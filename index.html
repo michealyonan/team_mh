@@ -5901,7 +5901,7 @@ function payWaKey(v){return String(v||'').toLocaleLowerCase('ar').normalize('NFD
 function payWaCol(re){return PAY_DATA.headers.findIndex(x=>re.test(payWaKey(x)))}
 function payWaFmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function payWaPhone(raw){const d=waNormPhone(raw);return /^201[0125]\d{8}$/.test(d)?d:''}
-const PAY_WA_FIELDS=[['كود الطيار','t'],['المدينة','t'],['إجمالى الاودرات','n'],['أجمالى الساعات','n'],['المدفوع للتقييم','n'],['القبض الأساسي','n'],['المدفوع للمسافات','n'],['بونص الإشارة لصديق','n'],['بونص التعييين الجديد','n'],['بونص إضافي','n'],['الأوردرات الملغاة','a'],['تعويض الأوردرات الملغاة','n'],['الإستقطاعات','a'],['تعويض التوريدات الخطأ','n'],['التبس','n'],['التسوية النهائية للمحفظة','n'],['صافي القبض','n']];
+const PAY_WA_FIELDS=[['إجمالى الاودرات','n'],['أجمالى الساعات','n'],['المدفوع للتقييم','n'],['القبض الأساسي','n'],['المدفوع للمسافات','n'],['بونص الإشارة لصديق','n'],['بونص التعييين الجديد','n'],['بونص إضافي','n'],['الأوردرات الملغاة','a'],['تعويض الأوردرات الملغاة','n'],['الإستقطاعات','a'],['تعويض التوريدات الخطأ','n'],['التبس','n'],['التسوية النهائية للمحفظة','n'],['صافي القبض','n']];
 function payWaParts(row){
   const idx=lbl=>{const k=payWaKey(lbl);return PAY_DATA.headers.findIndex(x=>payWaKey(x)===k)};
   const col={week:payWaCol(/^(week|الاسبوع|اسبوع)$/),month:payWaCol(/^(month|الشهر|شهر)$/),year:payWaCol(/^(year|السنه|سنه)$/),name:PAY_DATA.headers.findIndex((_,i)=>payIsNameColumn(i))};
@@ -5915,15 +5915,16 @@ function payWaParts(row){
     let n=payMetricNumber(v);if(!n||!isFinite(n))continue;if(kind==='a')n=Math.abs(n);
     lines.push('• '+label+': '+payWaFmt(n));
   }
-  return{name,when,lines};
+  const head=[];for(const label of ['كود الطيار','المدينة']){const i=idx(label),v=i<0?'':get(i);if(v&&v!=='-')head.push('• '+label+': '+v)}
+  return{name,when,lines,head};
 }
 function payWaMessage(row){
   const x=payWaParts(row);
-  return ['أهلاً '+(x.name||'يا كابتن')+' 👋','','📅 '+(x.when||'القبض'),...x.lines,'','لو في أي استفسار كلمنا 🙏'].join('\n');
+  return ['أهلاً '+(x.name||'يا كابتن')+' 👋',...x.head,'','📅 '+(x.when||'القبض'),...x.lines,'','لو في أي استفسار كلمنا 🙏'].join('\n');
 }
 function payWaAllMessage(rows){
   const parts=rows.map(payWaParts);
-  const out=['أهلاً '+(parts[0].name||'يا كابتن')+' 👋'];
+  const out=['أهلاً '+(parts[0].name||'يا كابتن')+' 👋',...parts[0].head];
   for(const x of parts){out.push('','📅 '+(x.when||'القبض'),...x.lines)}
   out.push('','لو في أي استفسار كلمنا 🙏');
   return out.join('\n');
