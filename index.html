@@ -5901,27 +5901,30 @@ function payWaKey(v){return String(v||'').toLocaleLowerCase('ar').normalize('NFD
 function payWaCol(re){return PAY_DATA.headers.findIndex(x=>re.test(payWaKey(x)))}
 function payWaFmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function payWaPhone(raw){const d=waNormPhone(raw);return /^201[0125]\d{8}$/.test(d)?d:''}
+const PAY_WA_FIELDS=[['كود الطيار','t'],['اسم الطيار','t'],['المدينة','t'],['إجمالى الاودرات','n'],['أجمالى الساعات','n'],['المدفوع للتقييم','n'],['القبض الأساسي','n'],['المدفوع للمسافات','n'],['بونص الإشارة لصديق','n'],['بونص التعييين الجديد','n'],['بونص إضافي','n'],['الأوردرات الملغاة','a'],['تعويض الأوردرات الملغاة','n'],['الإستقطاعات','a'],['تعويض التوريدات الخطأ','n'],['التبس','n'],['التسوية النهائية للمحفظة','n'],['صافي القبض','n']];
 function payWaParts(row){
-  const col={name:PAY_DATA.headers.findIndex((_,i)=>payIsNameColumn(i)),week:payWaCol(/^(week|الاسبوع|اسبوع)$/),month:payWaCol(/^(month|الشهر|شهر)$/),year:payWaCol(/^(year|السنه|سنه)$/),orders:payWaCol(/^الاوردراتالمكتمله$/),hours:payWaCol(/^اجمالي?الساعات$/),gross:payWaCol(/^اجماليالقبض$/),ded:payWaCol(/^(الاستقطاعات|استقطاعات)$/),net:payWaCol(/^صافيالقبض$/)};
-  const get=i=>i<0?'':String(row[i]||'').trim(),num=i=>Math.abs(payMetricNumber(get(i)));
+  const idx=lbl=>{const k=payWaKey(lbl);return PAY_DATA.headers.findIndex(x=>payWaKey(x)===k)};
+  const col={week:payWaCol(/^(week|الاسبوع|اسبوع)$/),month:payWaCol(/^(month|الشهر|شهر)$/),year:payWaCol(/^(year|السنه|سنه)$/),name:PAY_DATA.headers.findIndex((_,i)=>payIsNameColumn(i))};
+  const get=i=>i<0?'':String(row[i]||'').trim();
   const name=get(col.name).replace(/[_\s]*team\s*m\s*&?\s*h.*$/i,'').replace(/[_\s]+$/,'').trim();
   const when=[get(col.week).replace(/^week\s*(\d+)$/i,'الأسبوع $1'),[get(col.month),get(col.year)].filter(Boolean).join('/')].filter(Boolean).join(' · ');
   const lines=[];
-  if(col.orders>=0)lines.push('• الأوردرات المكتملة: '+payWaFmt(num(col.orders)));
-  if(col.hours>=0)lines.push('• إجمالي الساعات: '+payWaFmt(num(col.hours)));
-  if(col.gross>=0)lines.push('• إجمالي القبض: '+payWaFmt(num(col.gross)));
-  if(col.ded>=0)lines.push('• الاستقطاعات: '+payWaFmt(num(col.ded)));
-  if(col.net>=0)lines.push('• صافي القبض: '+payWaFmt(payMetricNumber(get(col.net))));
+  for(const[label,kind]of PAY_WA_FIELDS){
+    const i=idx(label);if(i<0)continue;let v=get(i);
+    if(kind==='t'){if(label==='اسم الطيار')v=name;if(v&&v!=='-')lines.push('• '+label+': '+v);continue}
+    let n=payMetricNumber(v);if(!n||!isFinite(n))continue;if(kind==='a')n=Math.abs(n);
+    lines.push('• '+label+': '+payWaFmt(n));
+  }
   return{name,when,lines};
 }
 function payWaMessage(row){
   const x=payWaParts(row);
-  return ['أهلاً '+(x.name||'يا كابتن')+' 👋','تفاصيل القبض بتاعك'+(x.when?' ('+x.when+')':'')+':',...x.lines,'لو في أي استفسار كلمنا 🙏'].join('\n');
+  return ['أهلاً '+(x.name||'يا كابتن')+' 👋','','📅 '+(x.when||'القبض'),...x.lines,'','لو في أي استفسار كلمنا 🙏'].join('\n');
 }
 function payWaAllMessage(rows){
   const parts=rows.map(payWaParts);
-  const out=['أهلاً '+(parts[0].name||'يا كابتن')+' 👋','تفاصيل القبض بتاعك:'];
-  for(const x of parts){out.push('','📅 '+(x.when||'القبض')+':',...x.lines)}
+  const out=['أهلاً '+(parts[0].name||'يا كابتن')+' 👋'];
+  for(const x of parts){out.push('','📅 '+(x.when||'القبض'),...x.lines)}
   out.push('','لو في أي استفسار كلمنا 🙏');
   return out.join('\n');
 }
