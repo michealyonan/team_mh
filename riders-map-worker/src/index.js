@@ -1980,33 +1980,28 @@ function repCustomSheetXml(sh) {
     return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + repXesc(c.v == null ? '' : c.v) + '</t></is></c>';
   };
   let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
-  xml += '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"' + (sh.freezeRows ? '' : '') + '>' + (sh.freezeRows ? '<pane ySplit="' + sh.freezeRows + '" topLeftCell="A' + (sh.freezeRows + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') + '</sheetView></sheetViews>';
+  xml += '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"' + (sh.freezeRows ? '' : '') + '>' + (sh.freezeRows ? (sh.freezeCols ? '<pane xSplit="' + sh.freezeCols + '" ySplit="' + sh.freezeRows + '" topLeftCell="' + repColName(sh.freezeCols) + (sh.freezeRows + 1) + '" activePane="bottomRight" state="frozen"/>' : '<pane ySplit="' + sh.freezeRows + '" topLeftCell="A' + (sh.freezeRows + 1) + '" activePane="bottomLeft" state="frozen"/>') : '') + '</sheetView></sheetViews>';
   xml += '<sheetFormatPr defaultRowHeight="19" customHeight="1"/>';
   xml += '<cols>' + sh.cols.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>';
   sh.cells.forEach((row, i) => { if (row.length) xml += '<row r="' + (i + 1) + '">' + row.map((c, k) => c ? cell(c, i + 1, k) : '').join('') + '</row>'; });
   return xml + '</sheetData></worksheet>';
 }
-// بلوك لكل أسبوع: sheetsInfo = [{ name: اسم التاب, label: عنوان الأسبوع }], headers = أعمدة تاب الأسبوع (الكود أول عمود)
+// الأسابيع جنب بعض: صف لكل حقل، العنوان في أول عمود (أقصى اليمين في الشيت RTL) وعمود لكل أسبوع. sheetsInfo = [{ name: اسم تاب الأسبوع, label }], headers = أعمدة تاب الأسبوع (الكود أول عمود)
 function repBuildSearchSheet(sheetsInfo, headers) {
+  const q = n => "'" + String(n).replace(/'/g, "''") + "'";
+  const weekLabel = l => { const m = String(l).match(/^week\s*(\d+)$/i); return m ? 'الأسبوع ' + m[1] : String(l); };
   const cells = [];
   cells.push([{ v: 'كود الطيار', s: 3 }, { v: '', s: 1 }]);
-  cells.push([{ v: 'اكتب كود الطيار في الخانة الصفراء فوق، وبياناته هتظهر تحت في كل أسبوع', s: 5 }]);
-  const q = n => "'" + String(n).replace(/'/g, "''") + "'";
-  for (const w of sheetsInfo) {
-    cells.push([]);
-    const h = cells.length + 1; // رقم صف العنوان (1-based)
-    const mt = 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)';
-    cells.push([
-      { v: w.label, s: 2 },
-      { f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF($C$' + h + '=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 2 },
-      { f: mt, cv: 0, s: 5 },
-    ]);
-    headers.forEach((hd, i) => {
-      const col = repColName(i);
-      cells.push([{ v: hd, s: 3 }, { f: 'IF($C$' + h + '=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',$C$' + h + '))', cv: '—', s: 4 }]);
-    });
-  }
-  return { name: 'بحث', custom: true, cells, cols: [36, 50, 8], freezeRows: 2 };
+  cells.push([{ v: 'اكتب كود الطيار في الخانة الصفراء فوق، وبياناته هتظهر تحت في عمود كل أسبوع', s: 5 }]);
+  cells.push([]);
+  cells.push([{ v: 'الحقل', s: 2 }, ...sheetsInfo.map(w => ({ v: weekLabel(w.label), s: 2 }))]);
+  cells.push([{ v: 'الحالة', s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF(' + repColName(i + 1) + '$6=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 4 }))]);
+  cells.push([{ v: 'رقم الصف في تاب الأسبوع', s: 5 }, ...sheetsInfo.map(w => ({ f: 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)', cv: 0, s: 5 }))]);
+  headers.forEach((hd, r) => {
+    const col = repColName(r);
+    cells.push([{ v: hd, s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(' + repColName(i + 1) + '$6=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',' + repColName(i + 1) + '$6))', cv: '—', s: 4 }))]);
+  });
+  return { name: 'بحث', custom: true, cells, cols: [36, ...sheetsInfo.map(() => 46)], freezeRows: 6, freezeCols: 1 };
 }
 function repBuildXlsx(sheets) {
   const enc = new TextEncoder(), files = [];
