@@ -2036,7 +2036,7 @@ function repU8ToB64(u8) { let s = ''; const CH = 0x8000; for (let i = 0; i < u8.
 
 /* تجميع التقرير: يرجع لكل مشرف (بالاسم الظاهر في الشيت) ملفاته وعدّاداته.
    perf = صفوف اليوم المختار بس · wallets/contracts = آخر صف لكل مندوب لحد اليوم المختار */
-const REP_HOURS_INCREMENTAL = false;
+const REP_HOURS_INCREMENTAL = true;
 async function repAssemble(env, types, d1, d2) {
   const bySup = new Map(); // nameKey -> { name, perf: Map(id->agg), hc: [] }
   const group = (name) => {
@@ -2170,7 +2170,7 @@ async function repAssemble(env, types, d1, d2) {
         const w = byWeek.get(key);
         const rows = w.rows.slice().sort((a, b) => String(a[1] || '').localeCompare(String(b[1] || ''), 'ar')).map(r => H.map((_, i) => repPayCell(r[i], i < 6 || i === 48)));
         const tot = (i) => i < 0 ? 0 : Math.round(w.rows.reduce((t, r) => t + repNum(r[i]), 0) * 100) / 100;
-        // Micheal 28 Nov: الشركة بتجمّع الأوردرات تراكمي (أسبوع 1 جوه 2 جوه 3). الملخص بيعرض الصافي: أسبوع N = تراكمي N - تراكمي N-1 لنفس المندوب (أسبوع 1 زي ما هو). الساعات تراكمية برضه في الداتا، بس لسه معروضة زي ما هي لحد ما Micheal يأكد (REP_HOURS_INCREMENTAL).
+        // Micheal 28 Nov: الشركة بتجمّع الأوردرات تراكمي (أسبوع 1 جوه 2 جوه 3). الملخص بيعرض الصافي: أسبوع N = تراكمي N - تراكمي N-1 لنفس المندوب (أسبوع 1 زي ما هو). الساعات كمان (Micheal أكد).
         const prev = prevWeek;
         const inc = (i, on) => { if (i < 0) return 0; if (!on || !prev) return tot(i); let t = 0; for (const r of w.rows) { const pr = prev.get(String(r[0] || '').trim()); t += repNum(r[i]) - (pr ? repNum(pr[i]) : 0); } return Math.round(t * 100) / 100; };
         sum.push([w.label, inc(iOrd, true), inc(iHrs, REP_HOURS_INCREMENTAL), Math.abs(tot(iDed))]);
