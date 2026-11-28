@@ -2048,8 +2048,8 @@ async function repAssemble(env, types, d1, d2) {
         sum.push([day, list.length, booked, list.length - booked, list.length ? Math.round(booked / list.length * 1000) / 10 : 0, Math.round(list.reduce((t, l) => t + l.min, 0) / 6) / 10, list.reduce((t, l) => t + l.sh.length, 0)]);
         sheets.push({
           name: ('حجز ' + day).slice(0, 31),
-          headers: ['الكود', 'الاسم', 'الزون', 'حالة الحجز', 'عدد الشيفتات', 'إجمالي الساعات', 'نقطة البداية', 'مواعيد الشيفتات'],
-          rows: list.map(({ x, sh, min }) => [x.id, x.n, x.z, sh.length ? 'حاجز' : 'غير حاجز', sh.length, Math.round(min / 6) / 10, [...new Set(sh.map(y => y.sp).filter(Boolean))].join(' · '), sh.map(y => (y.start || '?') + ' - ' + (y.end || '?')).join(' | ')]),
+          headers: ['الكود', 'الاسم', 'الزون', 'حالة الحجز', 'عدد الشيفتات', 'إجمالي الساعات'],
+          rows: list.map(({ x, sh, min }) => [x.id, x.n, x.z, sh.length ? 'حاجز' : 'غير حاجز', sh.length, Math.round(min / 6) / 10]),
         });
       }
       sheets.splice(bkStart, 0, { name: 'ملخص الحجز', headers: ['اليوم', 'إجمالي المناديب', 'الحاجزون', 'غير الحاجزين', 'نسبة الحجز %', 'الساعات المحجوزة', 'عدد الشيفتات'], rows: sum });
