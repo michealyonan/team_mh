@@ -2052,7 +2052,8 @@ function repU8ToB64(u8) { let s = ''; const CH = 0x8000; for (let i = 0; i < u8.
    perf = صفوف اليوم المختار بس · wallets/contracts = آخر صف لكل مندوب لحد اليوم المختار */
 const REP_HOURS_INCREMENTAL = true;
 // want(nameKey) -> هل نبني شيتات الإكسيل ونحمّل بيانات القبض الكاملة للمشرف ده؟ (undefined = الكل). المعاينة/تحميل ملف واحد/إرسال لمشرفين محددين مش محتاجين بيانات الـ 160 مشرف كاملة: ده كان بيوصّل لـ 503 (28 Nov).
-async function repAssemble(env, types, d1, d2, want) {
+async function repAssemble(env, types, d1, d2, want, trace) {
+  const tr = trace || (async () => {});
   const bySup = new Map(); // nameKey -> { name, perf: Map(id->agg), hc: [] }
   const group = (name) => {
     const k = repNameKey(name);
@@ -2086,11 +2087,13 @@ async function repAssemble(env, types, d1, d2, want) {
   let bookData = null;
   if (types.includes('booking')) jobs.push((async () => {
     bookData = await repFetchBooking();
+    await tr('booking fetched');
     for (const x of bookData.roster) { if (!x.sup) continue; group(x.sup).bk.push(x); }
   })());
   let payData = null;
   if (types.includes('payout')) jobs.push((async () => {
     payData = await repFetchPayout(want);
+    await tr('payout fetched rows=' + payData.rows.length);
     for (const r of payData.rows) {
       const supName = payData.hcSup.get(String(r[0] || '').trim()) || '';
       if (!supName) continue; // مندوب مش في هيدكاونت القبض — مفيش تخمين لمشرفه
@@ -2100,13 +2103,16 @@ async function repAssemble(env, types, d1, d2, want) {
   let dedData = null;
   if (types.includes('deductions')) jobs.push((async () => {
     dedData = await repFetchDedLatest();
+    await tr('deductions fetched n=' + dedData.byId.size);
     for (const d of dedData.byId.values()) {
       const supName = dedData.hcSup.get(d.id) || '';
       if (!supName) continue; // مندوب مش في الهيدكاونت — مينفعش نخمّن مشرفه في تقرير بيتبعت إيميل
       group(supName).ded.push(d);
     }
   })());
+  await tr('jobs start types=' + types.join(','));
   await Promise.all(jobs);
+  await tr('jobs done');
   const dayMs = Date.parse(cairoDay() + 'T00:00:00Z'); // المحافظ/العقود حالة حالية — مش مرتبطة بفترة الأداء
   const files = new Map(); // nameKey -> { name, riders, sheets: [{name,headers,rows}] }
   for (const [k, g] of bySup) {
@@ -2218,6 +2224,7 @@ async function repAssemble(env, types, d1, d2, want) {
     for (const r of g.pay) ids.add(String(r[0] || '').trim());
     files.set(k, { name: g.name, riders: ids.size, get sheets() { return this._s || (this._s = buildSheets()); }, release() { this._s = null; } });
   }
+  await tr('files built n=' + files.size);
   return { files, latestDay, perfRowCount };
 }
 
@@ -3182,7 +3189,12 @@ async function handleFetch(request, rawEnv, ctx) {
         if (body && body.sup) _wantSet.add(repNameKey(body.sup));
         if (body && Array.isArray(body.sups)) for (const nm of body.sups) _wantSet.add(repNameKey(nm));
         const _want = (isPreview || _isDry || _wantSet.size) ? (k => !_isDry && _wantSet.has(k)) : undefined;
-        const assembled = await repAssemble(env, types, d1, d2, _want);
+        // 28 Nov تشخيص 503: كل خطوة بتتسجل في status_meta.rep_diag قبل ما تكمل — لو الـ isolate اتقتل من المنصة (ذاكرة/CPU) آخر خطوة مسجّلة بتقول مات فين
+        const _t0 = Date.now(), _steps = []; globalThis._repSteps = _steps;
+        const _tr = async (st) => { _steps.push(st + '@' + (Date.now() - _t0) + 'ms'); try { await env.DB.prepare("INSERT INTO status_meta(k,v) VALUES('rep_diag',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ ts: Date.now(), u: user.u, v: 'r4-68e44c2+diag', dry: _isDry, preview: isPreview, types, steps: _steps })).run(); } catch (e) {} };
+        await _tr('start');
+        const assembled = await repAssemble(env, types, d1, d2, _want, _tr);
+        await _tr('assembled');
         const files = assembled.files;
         const attName = 'team_mh_report_' + (d1 === d2 ? d1 : d1 + '_to_' + d2) + '.xlsx';
         if (isPreview) {
@@ -3196,6 +3208,7 @@ async function handleFetch(request, rawEnv, ctx) {
           } });
         }
         const { matched, noAccount, ambiguous } = await repMatchUsers(env, files);
+        await _tr('matched ready=' + matched.size);
         // اختياري: الإرسال لمشرف أو أكتر بأسمائهم (body.sups أو body.sup باسم المشرف زي الشيت)
         const onlySet = new Set();
         if (body && body.sup) onlySet.add(repNameKey(body.sup));
@@ -3236,7 +3249,7 @@ async function handleFetch(request, rawEnv, ctx) {
         });
       } catch (e) {
         if (String(e && e.message) === 'sheet_fetch_failed') return json({ error: 'sheet_fetch_failed' }, 502);
-        return serverErr(e);
+        return json({ error: 'server_error', detail: String(e && e.message || e), stack: String((e && e.stack) || '').slice(0, 700), steps: globalThis._repSteps || [] }, 500);
       }
     }
 
