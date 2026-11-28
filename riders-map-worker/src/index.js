@@ -1771,8 +1771,13 @@ async function repFetchPerfRange(d1, d2) {
   const q = encodeURIComponent("select * where F >= date '" + d1 + "' and F <= date '" + d2 + "'");
   return repFetchCsv('https://docs.google.com/spreadsheets/d/' + PERF_SHEET_ID + '/gviz/tq?tqx=out:csv&gid=0&headers=1&tq=' + q, 'rider_id');
 }
-async function repFetchHc() {
-  return repFetchCsv('https://docs.google.com/spreadsheets/d/' + PERF_SHEET_ID + '/gviz/tq?tqx=out:csv&gid=' + HC_GID + '&headers=1', 'ID المندوب');
+let _hcMemo = null;
+function repFetchHc() {
+  if (_hcMemo && Date.now() - _hcMemo.t < 15000) return _hcMemo.p; // الحجز والمحافظ بيحمّلوا نفس التاب — مرة واحدة
+  const p = repFetchCsv('https://docs.google.com/spreadsheets/d/' + PERF_SHEET_ID + '/gviz/tq?tqx=out:csv&gid=' + HC_GID + '&headers=1', 'ID المندوب');
+  _hcMemo = { t: Date.now(), p };
+  p.catch(() => { if (_hcMemo && _hcMemo.p === p) _hcMemo = null; });
+  return p;
 }
 /* الحجز في تقارير المشرفين: نفس مصدر شاشة «مقارنة قاعدة البيانات بالحجوزات» —
    الروستر من تاب قاعدة البيانات (ID/الاسم/الزون/المشرف) والشيفتات المحجوزة من تاب تصدير الشيفتات (كود الموظف + تاريخ البداية المخطط).
@@ -1861,15 +1866,15 @@ async function repFetchDedLatest() {
   }
   const byId = new Map(), weeks = new Map();
   if (pick) {
-    const q = 'select * where AY = ' + pick.mo + ' and AZ = ' + pick.y;
+    const q = 'select A, B, AG, AX where AY = ' + pick.mo + ' and AZ = ' + pick.y; // الأعمدة المستخدمة بس (28 Nov: خفض الذاكرة)
     const rows = await repFetchCsv('https://docs.google.com/spreadsheets/d/' + REP_PAY_SHEET_ID + '/gviz/tq?tqx=out:csv&gid=' + REP_SAHB_GID + '&headers=1&tq=' + encodeURIComponent(q), 'كود الطيار');
     // أول صف في النتيجة هو الهيدر — repFetchCsv شاله، فبنستنتج الأعمدة من مواقعها الثابتة في نتائج السحب
     for (const r of rows) {
       const id = String(r[0] || '').trim();
       if (!id) continue;
-      const amt = Math.abs(repNum(r[32]));
+      const amt = Math.abs(repNum(r[2]));
       if (!amt) continue;
-      const wRaw = String(r[49] || '').trim();
+      const wRaw = String(r[3] || '').trim();
       const wm = wRaw.match(/(\d+)/), wOrder = /last/i.test(wRaw) ? 99 : (wm ? +wm[1] : 50);
       if (!weeks.has(wOrder)) weeks.set(wOrder, wRaw || ('Week ' + wOrder));
       let x = byId.get(id);
@@ -1885,7 +1890,7 @@ async function repFetchDedLatest() {
 /* قبض المناديب في تقارير المشرفين (Micheal 28 Nov): كل أعمدة تابة «نتائج السحب» (بترتيب الشيت وبأصفارها وفاضيها)
    لآخر (شهر،سنة) موجود في التابة، وتاب لكل أسبوع. المشرف من هيدكاونت شيت القبض (نفس مصدر الاستقطاعات).
    المصدر بيتحدّث بإيد Micheal، فالتقرير بيعكس آخر تحديث للتابة. */
-async function repFetchPayout() {
+async function repFetchPayout(want) {
   const base = 'https://docs.google.com/spreadsheets/d/' + REP_PAY_SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&gid=';
   const monthRows = await repFetchCsv(base + REP_SAHB_GID + '&tq=' + encodeURIComponent('select AY, AZ, count(A) group by AY, AZ'), 'Month');
   let pick = null;
@@ -1901,7 +1906,16 @@ async function repFetchPayout() {
     if (id && !hcSup.has(id)) hcSup.set(id, String(r[2] || '').trim());
   }
   if (!pick) return { headers: [], rows: [], hcSup, month: null };
-  const all = await repFetchCsv(base + REP_SAHB_GID + '&tq=' + encodeURIComponent('select * where AY = ' + pick.mo + ' and AZ = ' + pick.y), 'كود الطيار', true);
+  // 28 Nov: الشيت الكامل (52 عمود × آلاف الصفوف) هو اللي كان بيوصّل الـ Worker لحد الذاكرة/CPU (503) مع باقي الأنواع.
+  // معاينة/عدّ بس: عمود الكود لوحده. مشرف/مشرفين محددين: صفوف مناديبهم بس. الإرسال للكل: الشيت كامل زي ما كان.
+  let sel = 'select * where AY = ' + pick.mo + ' and AZ = ' + pick.y;
+  if (want) {
+    const ids = [];
+    for (const [id, sup] of hcSup) if (want(repNameKey(sup))) ids.push(id);
+    if (!ids.length) sel = 'select A where AY = ' + pick.mo + ' and AZ = ' + pick.y;
+    else if (ids.length <= 250 && ids.every(i => /^\d{3,12}$/.test(i))) sel += ' and (' + ids.map(i => 'A = ' + i).join(' or ') + ')';
+  }
+  const all = await repFetchCsv(base + REP_SAHB_GID + '&tq=' + encodeURIComponent(sel), 'كود الطيار', true);
   const headers = all[0].slice(0, 52).map(h => String(h || '').trim());
   return { headers, rows: all.slice(1).filter(r => String(r[0] || '').trim()), hcSup, month: pick };
 }
@@ -2037,7 +2051,8 @@ function repU8ToB64(u8) { let s = ''; const CH = 0x8000; for (let i = 0; i < u8.
 /* تجميع التقرير: يرجع لكل مشرف (بالاسم الظاهر في الشيت) ملفاته وعدّاداته.
    perf = صفوف اليوم المختار بس · wallets/contracts = آخر صف لكل مندوب لحد اليوم المختار */
 const REP_HOURS_INCREMENTAL = true;
-async function repAssemble(env, types, d1, d2) {
+// want(nameKey) -> هل نبني شيتات الإكسيل ونحمّل بيانات القبض الكاملة للمشرف ده؟ (undefined = الكل). المعاينة/تحميل ملف واحد/إرسال لمشرفين محددين مش محتاجين بيانات الـ 160 مشرف كاملة: ده كان بيوصّل لـ 503 (28 Nov).
+async function repAssemble(env, types, d1, d2, want) {
   const bySup = new Map(); // nameKey -> { name, perf: Map(id->agg), hc: [] }
   const group = (name) => {
     const k = repNameKey(name);
@@ -2075,7 +2090,7 @@ async function repAssemble(env, types, d1, d2) {
   })());
   let payData = null;
   if (types.includes('payout')) jobs.push((async () => {
-    payData = await repFetchPayout();
+    payData = await repFetchPayout(want);
     for (const r of payData.rows) {
       const supName = payData.hcSup.get(String(r[0] || '').trim()) || '';
       if (!supName) continue; // مندوب مش في هيدكاونت القبض — مفيش تخمين لمشرفه
@@ -2095,6 +2110,16 @@ async function repAssemble(env, types, d1, d2) {
   const dayMs = Date.parse(cairoDay() + 'T00:00:00Z'); // المحافظ/العقود حالة حالية — مش مرتبطة بفترة الأداء
   const files = new Map(); // nameKey -> { name, riders, sheets: [{name,headers,rows}] }
   for (const [k, g] of bySup) {
+    if (want && !want(k)) {
+      const ids0 = new Set();
+      for (const x of g.perf.values()) ids0.add(x.id);
+      for (const x of g.bk) ids0.add(x.id);
+      for (const x of g.hc) ids0.add(x.id);
+      for (const x of g.ded) ids0.add(x.id);
+      for (const r of g.pay) ids0.add(String(r[0] || '').trim());
+      files.set(k, { name: g.name, riders: ids0.size, sheets: [] });
+      continue;
+    }
     const sheets = [];
     if (types.includes('perf')) {
       const list = [...g.perf.values()].sort((x, y) => y.o - x.o);
@@ -3148,7 +3173,12 @@ async function handleFetch(request, rawEnv, ctx) {
           _repUse.set(dayKey, used + 1);
           if (_repUse.size > 500) { for (const k of _repUse.keys()) if (!k.startsWith(cairoDay())) _repUse.delete(k); }
         }
-        const assembled = await repAssemble(env, types, d1, d2);
+        const _isDry = !isPreview && !!(body && body.dryRun);
+        const _wantSet = new Set();
+        if (body && body.sup) _wantSet.add(repNameKey(body.sup));
+        if (body && Array.isArray(body.sups)) for (const nm of body.sups) _wantSet.add(repNameKey(nm));
+        const _want = (isPreview || _isDry || _wantSet.size) ? (k => !_isDry && _wantSet.has(k)) : undefined;
+        const assembled = await repAssemble(env, types, d1, d2, _want);
         const files = assembled.files;
         const attName = 'team_mh_report_' + (d1 === d2 ? d1 : d1 + '_to_' + d2) + '.xlsx';
         if (isPreview) {
