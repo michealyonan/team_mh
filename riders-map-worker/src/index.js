@@ -1956,19 +1956,74 @@ function repSheetXml(headers, rows) {
   rows.forEach((row, i) => { xml += '<row r="' + (i + 2) + '">' + row.map((v, c) => cell(v, i + 2, c)).join('') + '</row>'; });
   return xml + '</sheetData></worksheet>';
 }
+/* تاب «بحث» (قبض المناديب): خانة كود واحدة + بلوك لكل أسبوع بمعادلات إكسيل عادية (MATCH/INDEX/IF/IFERROR/TRIM) — من غير ماكرو
+   ومن غير دوال مصفوفات ديناميكية، فبتشتغل في Excel وLibreOffice وWPS والموبايل. كل خلية: {v} نص/رقم ثابت أو {f,cv} معادلة بقيمتها المخبّأة، و s = رقم الستايل. */
+const REP_STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+  + '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="9"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>'
+  + '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills>'
+  + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>'
+  + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  + '<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  + '<xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+  + '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'
+  + '<xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
+  + '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+function repCustomSheetXml(sh) {
+  const cell = (c, r, k) => {
+    const ref = repColName(k) + r, st = c.s ? ' s="' + c.s + '"' : '';
+    if (c.f != null) {
+      const num = typeof c.cv === 'number';
+      return '<c r="' + ref + '"' + st + (num ? '' : ' t="str"') + '><f>' + repXesc(c.f) + '</f><v>' + repXesc(c.cv == null ? '' : c.cv) + '</v></c>';
+    }
+    if (typeof c.v === 'number' && isFinite(c.v)) return '<c r="' + ref + '"' + st + '><v>' + c.v + '</v></c>';
+    return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + repXesc(c.v == null ? '' : c.v) + '</t></is></c>';
+  };
+  let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  xml += '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"' + (sh.freezeRows ? '' : '') + '>' + (sh.freezeRows ? '<pane ySplit="' + sh.freezeRows + '" topLeftCell="A' + (sh.freezeRows + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') + '</sheetView></sheetViews>';
+  xml += '<sheetFormatPr defaultRowHeight="19" customHeight="1"/>';
+  xml += '<cols>' + sh.cols.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>';
+  sh.cells.forEach((row, i) => { if (row.length) xml += '<row r="' + (i + 1) + '">' + row.map((c, k) => c ? cell(c, i + 1, k) : '').join('') + '</row>'; });
+  return xml + '</sheetData></worksheet>';
+}
+// بلوك لكل أسبوع: sheetsInfo = [{ name: اسم التاب, label: عنوان الأسبوع }], headers = أعمدة تاب الأسبوع (الكود أول عمود)
+function repBuildSearchSheet(sheetsInfo, headers) {
+  const cells = [];
+  cells.push([{ v: 'كود الطيار ⬅', s: 3 }, { v: '', s: 1 }]);
+  cells.push([{ v: 'اكتب كود الطيار في الخانة الصفراء فوق، وبياناته هتظهر تحت في كل أسبوع', s: 5 }]);
+  const q = n => "'" + String(n).replace(/'/g, "''") + "'";
+  for (const w of sheetsInfo) {
+    cells.push([]);
+    const h = cells.length + 1; // رقم صف العنوان (1-based)
+    const mt = 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)';
+    cells.push([
+      { v: '📅 ' + w.label, s: 2 },
+      { f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF($C$' + h + '=0,"❌ الكود مش موجود في الأسبوع ده","✅ موجود"))', cv: 'اكتب كود الطيار فوق', s: 2 },
+      { f: mt, cv: 0, s: 5 },
+    ]);
+    headers.forEach((hd, i) => {
+      const col = repColName(i);
+      cells.push([{ v: hd, s: 3 }, { f: 'IF($C$' + h + '=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',$C$' + h + '))', cv: '—', s: 4 }]);
+    });
+  }
+  return { name: 'بحث', custom: true, cells, cols: [36, 50, 8], freezeRows: 2 };
+}
 function repBuildXlsx(sheets) {
   const enc = new TextEncoder(), files = [];
   let types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
   sheets.forEach((s, i) => { types += '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; });
+  types += '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
   files.push({ name: '[Content_Types].xml', data: enc.encode(types + '</Types>') });
   files.push({ name: '_rels/.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
   let wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
   sheets.forEach((s, i) => { wb += '<sheet name="' + repXesc(String(s.name).slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; });
-  files.push({ name: 'xl/workbook.xml', data: enc.encode(wb + '</sheets></workbook>') });
+  files.push({ name: 'xl/workbook.xml', data: enc.encode(wb + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>') });
   let rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
   sheets.forEach((s, i) => { rels += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; });
+  rels += '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
   files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode(rels + '</Relationships>') });
-  sheets.forEach((s, i) => { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(repSheetXml(s.headers, s.rows)) }); });
+  files.push({ name: 'xl/styles.xml', data: enc.encode(REP_STYLES_XML) });
+  sheets.forEach((s, i) => { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(s.custom ? repCustomSheetXml(s) : repSheetXml(s.headers, s.rows)) }); });
   return repZip(files);
 }
 function repU8ToB64(u8) { let s = ''; const CH = 0x8000; for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH)); return btoa(s); }
@@ -2111,6 +2166,8 @@ async function repAssemble(env, types, d1, d2) {
         sum.push([w.label, tot(iOrd), tot(iHrs), Math.abs(tot(iDed))]);
         sheets.push({ name: ('قبض ' + w.label).slice(0, 31), headers: H, rows });
       }
+      const weekInfo = sheets.slice(payStart).map((sh, i) => ({ name: sh.name, label: [...byWeek.keys()].sort((a, b) => a - b).map(k => byWeek.get(k).label)[i] }));
+      sheets.splice(payStart, 0, repBuildSearchSheet(weekInfo, H));
       sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'إجمالي الأوردرات', 'إجمالي الساعات', 'إجمالي الاستقطاعات'], rows: sum });
     }
     const ids = new Set();
