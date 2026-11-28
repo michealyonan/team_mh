@@ -3191,7 +3191,8 @@ async function handleFetch(request, rawEnv, ctx) {
         const _want = (isPreview || _isDry || _wantSet.size) ? (k => !_isDry && _wantSet.has(k)) : undefined;
         // 28 Nov تشخيص 503: كل خطوة بتتسجل في status_meta.rep_diag قبل ما تكمل — لو الـ isolate اتقتل من المنصة (ذاكرة/CPU) آخر خطوة مسجّلة بتقول مات فين
         const _t0 = Date.now(), _steps = []; globalThis._repSteps = _steps;
-        const _tr = async (st) => { _steps.push(st + '@' + (Date.now() - _t0) + 'ms'); try { await env.DB.prepare("INSERT INTO status_meta(k,v) VALUES('rep_diag',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ ts: Date.now(), u: user.u, v: 'r4-68e44c2+diag', dry: _isDry, preview: isPreview, types, steps: _steps })).run(); } catch (e) {} };
+        const _diagKey = 'rep_diag:' + (isPreview ? 'preview' : _isDry ? 'dry' : 'send');
+        const _tr = async (st) => { _steps.push(st + '@' + (Date.now() - _t0) + 'ms'); if (/^(jobs start|files built)/.test(st)) return; try { await env.DB.prepare("INSERT INTO status_meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(_diagKey, JSON.stringify({ ts: Date.now(), u: user.u, v: 'r5-diag', dry: _isDry, preview: isPreview, types, steps: _steps })).run(); } catch (e) {} };
         await _tr('start');
         const assembled = await repAssemble(env, types, d1, d2, _want, _tr);
         await _tr('assembled');
