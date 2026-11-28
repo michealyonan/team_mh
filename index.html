@@ -5606,6 +5606,28 @@ function deductionsAmount(value){
 function deductionsOfficeKey(value){
   return String(value==null?'':value).trim().replace(/\s+/g,' ').toLocaleLowerCase('en');
 }
+/* احتياطي لاسم المندوب والمشرف: هيدكاونت شيت القبض (كود المندوب -> الاسم والمشرف) — للمناديب اللي مش في داتا الأداء (ALL).
+   الكود هو مفتاح الربط؛ لو المندوب مش موجود في أي مصدر الصف يفضل ظاهر وبالشرطة. */
+let DEDUCTIONS_HC_MAP=new Map,DEDUCTIONS_HC_LOAD=null;
+function deductionsLoadHcMap(){
+  if(DEDUCTIONS_HC_LOAD)return DEDUCTIONS_HC_LOAD;
+  DEDUCTIONS_HC_LOAD=(async()=>{
+    try{
+      const hc=await payJsonp(PAY_HC_GID),keys=hc.headers.map(payHeaderKey);
+      const idI=keys.findIndex(k=>/^(riderid|id|كودالطيار|كودالمندوب|كودالسائق)$/.test(k)),
+        nameI=keys.findIndex(k=>/^(employeename|ridername|اسمالمندوب|اسمالطيار|الاسم)$/.test(k)),
+        supI=keys.findIndex(k=>/^(supervisor|المشرف|مشرف)$/.test(k));
+      const map=new Map;
+      if(idI>=0)for(const row of hc.rows){
+        const id=deductionsIdKey(row[idI]);if(!id||map.has(id))continue;
+        const name=nameI<0?'':String(row[nameI]||'').replace(/[_\s]*team\s*m\s*&?\s*h.*$/i,'').replace(/[_\s]+$/,'').trim();
+        map.set(id,{n:name,s:supI<0?'':String(row[supI]||'').trim()});
+      }
+      DEDUCTIONS_HC_MAP=map;
+    }catch(e){DEDUCTIONS_HC_LOAD=null}
+  })();
+  return DEDUCTIONS_HC_LOAD;
+}
 function deductionsParseRows(headers,rows,sheetName=DEDUCTIONS_ACTIVE){
   const keys=headers.map(queryHeaderKey);
   const indexOf=patterns=>keys.findIndex(key=>patterns.some(pattern=>key===pattern||key.includes(pattern)));
@@ -5638,13 +5660,13 @@ function deductionsParseRows(headers,rows,sheetName=DEDUCTIONS_ACTIVE){
   return rows.filter(row=>row.some(value=>String(value==null?'':value).trim())).map(row=>{
     const value=key=>columns[key]<0?'':String(row[columns[key]]==null?'':row[columns[key]]).trim();
     const dateText=value('date'),date=deductionsDateKey(dateText),amount=deductionsAmount(value('amount'));
-    const id=value('id'),name=value('name'),rider=rosterById.get(deductionsIdKey(id))||rosterByName.get(nameMatchKey(name));
+    const id=value('id'),name=value('name'),rider=rosterById.get(deductionsIdKey(id))||rosterByName.get(nameMatchKey(name)),hcFill=DEDUCTIONS_HC_MAP.get(deductionsIdKey(id));
     return{
       date,dateText,month:date.slice(0,7),id,amount,reason:value('reason'),reply:value('reply'),
       details:columns.details.map(index=>String(row[index]==null?'':row[index]).trim()).filter(Boolean).join(' · '),
       reference:value('reference'),period:value('period'),office:value('office'),
-      supervisor:value('supervisor')||rider&&rider.s||'',zone:value('zone')||rider&&rider.z||'',
-      name:name||rider&&rider.n||'',manager:value('manager')||rider&&rider.m||''
+      supervisor:value('supervisor')||rider&&rider.s||hcFill&&hcFill.s||'',zone:value('zone')||rider&&rider.z||'',
+      name:name||rider&&rider.n||hcFill&&hcFill.n||'',manager:value('manager')||rider&&rider.m||''
     };
   }).filter(row=>row.date&&(sheetName!=='رد الاوردرات'||deductionsOfficeKey(row.office)==='team m&h'));
 }
@@ -5684,6 +5706,7 @@ function deductionsJsonp(name){
   });
 }
 async function deductionsFetchRows(name){
+  await deductionsLoadHcMap();
   const source=deductionsSheetSource(name),base=`https://docs.google.com/spreadsheets/d/${source.id}/`;
   const sourceQuery=source.gid?'gid='+source.gid:'sheet='+encodeURIComponent(source.sheet);
   const urls=[
