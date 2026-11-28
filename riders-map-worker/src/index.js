@@ -1989,7 +1989,7 @@ function repCustomSheetXml(sh) {
 // بلوك لكل أسبوع: sheetsInfo = [{ name: اسم التاب, label: عنوان الأسبوع }], headers = أعمدة تاب الأسبوع (الكود أول عمود)
 function repBuildSearchSheet(sheetsInfo, headers) {
   const cells = [];
-  cells.push([{ v: 'كود الطيار ⬅', s: 3 }, { v: '', s: 1 }]);
+  cells.push([{ v: 'كود الطيار', s: 3 }, { v: '', s: 1 }]);
   cells.push([{ v: 'اكتب كود الطيار في الخانة الصفراء فوق، وبياناته هتظهر تحت في كل أسبوع', s: 5 }]);
   const q = n => "'" + String(n).replace(/'/g, "''") + "'";
   for (const w of sheetsInfo) {
@@ -1997,8 +1997,8 @@ function repBuildSearchSheet(sheetsInfo, headers) {
     const h = cells.length + 1; // رقم صف العنوان (1-based)
     const mt = 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)';
     cells.push([
-      { v: '📅 ' + w.label, s: 2 },
-      { f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF($C$' + h + '=0,"❌ الكود مش موجود في الأسبوع ده","✅ موجود"))', cv: 'اكتب كود الطيار فوق', s: 2 },
+      { v: w.label, s: 2 },
+      { f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF($C$' + h + '=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 2 },
       { f: mt, cv: 0, s: 5 },
     ]);
     headers.forEach((hd, i) => {
