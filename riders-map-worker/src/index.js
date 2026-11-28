@@ -2120,6 +2120,8 @@ async function repAssemble(env, types, d1, d2, want) {
       files.set(k, { name: g.name, riders: ids0.size, sheets: [] });
       continue;
     }
+    // الشيتات بتتبني عند أول طلب (مش لكل الـ 160 مشرف مرة واحدة) وبتتفرّغ بعد بناء الإكسيل — توفير ذاكرة (28 Nov)
+    const buildSheets = () => {
     const sheets = [];
     if (types.includes('perf')) {
       const list = [...g.perf.values()].sort((x, y) => y.o - x.o);
@@ -2206,13 +2208,15 @@ async function repAssemble(env, types, d1, d2, want) {
       sheets.splice(payStart, 0, repBuildSearchSheet(weekInfo, H));
       sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'إجمالي الأوردرات', 'إجمالي الساعات', 'إجمالي الاستقطاعات'], rows: sum });
     }
+      return sheets;
+    };
     const ids = new Set();
     for (const x of g.perf.values()) ids.add(x.id);
     for (const x of g.bk) ids.add(x.id);
     for (const x of g.hc) ids.add(x.id);
     for (const x of g.ded) ids.add(x.id);
     for (const r of g.pay) ids.add(String(r[0] || '').trim());
-    files.set(k, { name: g.name, riders: ids.size, sheets });
+    files.set(k, { name: g.name, riders: ids.size, get sheets() { return this._s || (this._s = buildSheets()); }, release() { this._s = null; } });
   }
   return { files, latestDay, perfRowCount };
 }
@@ -3212,6 +3216,7 @@ async function handleFetch(request, rawEnv, ctx) {
             const email = String(m.user.email || '').trim();
             if (!email) continue;
             const bytes = repBuildXlsx(m.file.sheets);
+            if (m.file.release) m.file.release();
             const sections = types.map(t => '• ' + REPORT_TYPES[t]).join('\n');
             const text = 'أهلًا ' + m.user.n + ' 👋\n\nده تقرير TEAM MH عن ' + (d1 === d2 ? 'يوم ' + d1 : 'الفترة من ' + d1 + ' إلى ' + d2) + ' — البيانات اللي فيه خاصة بمناديبك بس.\n\nالأقسام الموجودة في ملف الإكسل المرفق:\n' + sections + '\n\nالتقرير اتولّد أوتوماتيك من لوحة المتابعة. لو فيه رقم مش مظبوط كلم الإدارة.';
             const mail = await sendMail(env, email, 'تقرير TEAM MH — ' + dayLabel, text, { name: repFileName(m.file.name), content: repU8ToB64(bytes) });
