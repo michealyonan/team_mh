@@ -2108,10 +2108,10 @@ async function repAssemble(env, types, d1, d2) {
         const w = byWeek.get(key);
         const rows = w.rows.slice().sort((a, b) => String(a[1] || '').localeCompare(String(b[1] || ''), 'ar')).map(r => H.map((_, i) => repPayCell(r[i], i < 6 || i === 48)));
         const tot = (i) => i < 0 ? 0 : Math.round(w.rows.reduce((t, r) => t + repNum(r[i]), 0) * 100) / 100;
-        sum.push([w.label, w.rows.length, tot(iOrd), tot(iHrs), tot(iNet)]);
+        sum.push([w.label, tot(iOrd), tot(iHrs)]);
         sheets.push({ name: ('قبض ' + w.label).slice(0, 31), headers: H, rows });
       }
-      sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'عدد المناديب', 'إجمالي الأوردرات', 'إجمالي الساعات', 'إجمالي صافي القبض'], rows: sum });
+      sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'إجمالي الأوردرات', 'إجمالي الساعات'], rows: sum });
     }
     const ids = new Set();
     for (const x of g.perf.values()) ids.add(x.id);
