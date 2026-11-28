@@ -5901,26 +5901,41 @@ function payWaKey(v){return String(v||'').toLocaleLowerCase('ar').normalize('NFD
 function payWaCol(re){return PAY_DATA.headers.findIndex(x=>re.test(payWaKey(x)))}
 function payWaFmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function payWaPhone(raw){const d=waNormPhone(raw);return /^201[0125]\d{8}$/.test(d)?d:''}
-function payWaMessage(row){
+function payWaParts(row){
   const col={name:PAY_DATA.headers.findIndex((_,i)=>payIsNameColumn(i)),week:payWaCol(/^(week|الاسبوع|اسبوع)$/),month:payWaCol(/^(month|الشهر|شهر)$/),year:payWaCol(/^(year|السنه|سنه)$/),orders:payWaCol(/^الاوردراتالمكتمله$/),hours:payWaCol(/^اجمالي?الساعات$/),gross:payWaCol(/^اجماليالقبض$/),ded:payWaCol(/^(الاستقطاعات|استقطاعات)$/),net:payWaCol(/^صافيالقبض$/)};
   const get=i=>i<0?'':String(row[i]||'').trim(),num=i=>Math.abs(payMetricNumber(get(i)));
   const name=get(col.name).replace(/[_\s]*team\s*m\s*&?\s*h.*$/i,'').replace(/[_\s]+$/,'').trim();
   const when=[get(col.week).replace(/^week\s*(\d+)$/i,'الأسبوع $1'),[get(col.month),get(col.year)].filter(Boolean).join('/')].filter(Boolean).join(' · ');
-  const lines=['أهلاً '+(name||'يا كابتن')+' 👋','تفاصيل القبض بتاعك'+(when?' ('+when+')':'')+':'];
+  const lines=[];
   if(col.orders>=0)lines.push('• الأوردرات المكتملة: '+payWaFmt(num(col.orders)));
   if(col.hours>=0)lines.push('• إجمالي الساعات: '+payWaFmt(num(col.hours)));
   if(col.gross>=0)lines.push('• إجمالي القبض: '+payWaFmt(num(col.gross)));
   if(col.ded>=0)lines.push('• الاستقطاعات: '+payWaFmt(num(col.ded)));
   if(col.net>=0)lines.push('• صافي القبض: '+payWaFmt(payMetricNumber(get(col.net))));
-  lines.push('لو في أي استفسار كلمنا 🙏');
-  return lines.join('\n');
+  return{name,when,lines};
+}
+function payWaMessage(row){
+  const x=payWaParts(row);
+  return ['أهلاً '+(x.name||'يا كابتن')+' 👋','تفاصيل القبض بتاعك'+(x.when?' ('+x.when+')':'')+':',...x.lines,'لو في أي استفسار كلمنا 🙏'].join('\n');
+}
+function payWaAllMessage(rows){
+  const parts=rows.map(payWaParts);
+  const out=['أهلاً '+(parts[0].name||'يا كابتن')+' 👋','تفاصيل القبض بتاعك:'];
+  for(const x of parts){out.push('','📅 '+(x.when||'القبض')+':',...x.lines)}
+  out.push('','لو في أي استفسار كلمنا 🙏');
+  return out.join('\n');
+}
+function payWaAllButton(rows){
+  const id=payId(rows[0][payRiderIdIndex()]),meta=PAY_HC_BY_ID.get(id),phone=payWaPhone(meta&&meta.phone);
+  if(!phone)return '<span class="btn pay-wa-all-btn" style="opacity:.5;cursor:not-allowed" title="مفيش رقم تليفون صالح للمندوب ده">📵 مفيش رقم</span>';
+  return '<a class="btn pr pay-wa-all-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+phone+'?text='+encodeURIComponent(payWaAllMessage(rows))+'">💬 ابعت كل الأسابيع على واتساب</a>';
 }
 function payWaButton(row){
   const id=payId(row[payRiderIdIndex()]),meta=PAY_HC_BY_ID.get(id),phone=payWaPhone(meta&&meta.phone);
   if(!phone)return '<span class="btn pay-wa-btn" style="opacity:.5;cursor:not-allowed" title="مفيش رقم تليفون صالح للمندوب ده">📵 مفيش رقم</span>';
   return '<a class="btn pay-wa-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+phone+'?text='+encodeURIComponent(payWaMessage(row))+'">💬 ابعت على واتساب</a>';
 }
-function payRenderWeeklyCards(rows,columns){const keys=PAY_DATA.headers.map(payHeaderKey),weekIndex=keys.findIndex(key=>PAY_FILTER_SPECS[0].match(key)),idIndex=payRiderIdIndex(),nameIndex=PAY_DATA.headers.findIndex((_,index)=>payIsNameColumn(index)),amountIndex=keys.findIndex(key=>/^(اجماليالقبض|صافيالقبض|totalpayout|netpayout)$/.test(key)),groups=new Map;for(const row of rows){const week=weekIndex>=0&&String(row[weekIndex]||'').trim()?String(row[weekIndex]).trim():'سجل القبض';if(!groups.has(week))groups.set(week,[]);groups.get(week).push(row)}const first=rows[0]||[],id=idIndex>=0?payId(first[idIndex]):'',name=nameIndex>=0?String(first[nameIndex]||'').trim():'';let html='<div class="pay-week-results"><div class="pay-rider-banner"><small>سجل المندوب · ID '+esc(id)+'</small><strong>'+esc(name||'تفاصيل القبض')+'</strong></div>';for(const[week,weekRows]of groups){const total=amountIndex<0?null:weekRows.reduce((sum,row)=>sum+payMetricNumber(row[amountIndex]),0);html+='<section class="pay-week-card"><div class="pay-week-card-head"><b>📅 '+esc(week)+'</b>'+(total===null?'':'<span>'+esc(payDeductionMoney(total))+'</span>')+'</div><div style="margin:6px 0">'+payWaButton(weekRows[0])+'</div>';for(const row of weekRows){html+='<div class="pay-week-metrics">'+columns.filter(index=>index!==weekIndex&&index!==idIndex&&index!==nameIndex).map(index=>'<div class="pay-week-metric"><span>'+esc(PAY_DATA.headers[index])+'</span><strong>'+esc(row[index]||'—')+'</strong></div>').join('')+'</div>'}html+='</section>'}return html+'</div>'}
+function payRenderWeeklyCards(rows,columns){const keys=PAY_DATA.headers.map(payHeaderKey),weekIndex=keys.findIndex(key=>PAY_FILTER_SPECS[0].match(key)),idIndex=payRiderIdIndex(),nameIndex=PAY_DATA.headers.findIndex((_,index)=>payIsNameColumn(index)),amountIndex=keys.findIndex(key=>/^(اجماليالقبض|صافيالقبض|totalpayout|netpayout)$/.test(key)),groups=new Map;for(const row of rows){const week=weekIndex>=0&&String(row[weekIndex]||'').trim()?String(row[weekIndex]).trim():'سجل القبض';if(!groups.has(week))groups.set(week,[]);groups.get(week).push(row)}const first=rows[0]||[],id=idIndex>=0?payId(first[idIndex]):'',name=nameIndex>=0?String(first[nameIndex]||'').trim():'';let html='<div class="pay-week-results"><div class="pay-rider-banner"><small>سجل المندوب · ID '+esc(id)+'</small><strong>'+esc(name||'تفاصيل القبض')+'</strong></div>'+(groups.size?'<div style="margin:8px 0">'+payWaAllButton([...groups.values()].map(list=>list[0]))+'</div>':'');for(const[week,weekRows]of groups){const total=amountIndex<0?null:weekRows.reduce((sum,row)=>sum+payMetricNumber(row[amountIndex]),0);html+='<section class="pay-week-card"><div class="pay-week-card-head"><b>📅 '+esc(week)+'</b>'+(total===null?'':'<span>'+esc(payDeductionMoney(total))+'</span>')+'</div><div style="margin:6px 0">'+payWaButton(weekRows[0])+'</div>';for(const row of weekRows){html+='<div class="pay-week-metrics">'+columns.filter(index=>index!==weekIndex&&index!==idIndex&&index!==nameIndex).map(index=>'<div class="pay-week-metric"><span>'+esc(PAY_DATA.headers[index])+'</span><strong>'+esc(row[index]||'—')+'</strong></div>').join('')+'</div>'}html+='</section>'}return html+'</div>'}
 function payRender(){
  if(!PAY_DATA)return;
  PAY_FILTERED=payBaseRows();payUpdatePeriodInfo(PAY_FILTERED);PAY_RENDER_COLUMNS=[...PAY_VISIBLE_COLUMNS].filter(index=>index<PAY_DATA.headers.length&&!payIsHiddenColumn(index)).sort((a,b)=>a-b);PAY_RENDER_ROWS=PAY_FILTERED;PAY_RENDER_CURSOR=0;const mobile=matchMedia('(max-width:699px)').matches,body=$('payBody');const payTableElement=$('payTable').querySelector('table');payTableElement.style.minWidth='0px';payTableElement.style.width='100%';payTableElement.style.tableLayout='fixed';
