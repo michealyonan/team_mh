@@ -2096,7 +2096,7 @@ async function repAssemble(env, types, d1, d2) {
     }
     if (types.includes('payout') && payData && g.pay.length) {
       const H = payData.headers, numIdx = (label) => H.findIndex(h => h.replace(/\s+/g, '') === label.replace(/\s+/g, ''));
-      const iOrd = numIdx('إجمالى الاودرات'), iHrs = numIdx('أجمالى الساعات'), iNet = numIdx('صافي القبض'), iWeek = numIdx('Week');
+      const iOrd = numIdx('إجمالى الاودرات'), iHrs = numIdx('أجمالى الساعات'), iDed = numIdx('الإستقطاعات'), iWeek = numIdx('Week');
       const byWeek = new Map();
       for (const r of g.pay) {
         const wRaw = String(r[iWeek] || '').trim(), wm = wRaw.match(/(\d+)/), key = /last/i.test(wRaw) ? 99 : (wm ? +wm[1] : 50);
@@ -2108,10 +2108,10 @@ async function repAssemble(env, types, d1, d2) {
         const w = byWeek.get(key);
         const rows = w.rows.slice().sort((a, b) => String(a[1] || '').localeCompare(String(b[1] || ''), 'ar')).map(r => H.map((_, i) => repPayCell(r[i], i < 6 || i === 48)));
         const tot = (i) => i < 0 ? 0 : Math.round(w.rows.reduce((t, r) => t + repNum(r[i]), 0) * 100) / 100;
-        sum.push([w.label, tot(iOrd), tot(iHrs)]);
+        sum.push([w.label, tot(iOrd), tot(iHrs), Math.abs(tot(iDed))]);
         sheets.push({ name: ('قبض ' + w.label).slice(0, 31), headers: H, rows });
       }
-      sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'إجمالي الأوردرات', 'إجمالي الساعات'], rows: sum });
+      sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'إجمالي الأوردرات', 'إجمالي الساعات', 'إجمالي الاستقطاعات'], rows: sum });
     }
     const ids = new Set();
     for (const x of g.perf.values()) ids.add(x.id);
