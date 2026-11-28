@@ -4024,7 +4024,7 @@ function supRepTypes(){const t=[];if($('srPerf').checked)t.push('perf');if($('sr
 function supRepDates(){return{d1:$('srD1').value,d2:$('srD2').value}}
 function supRepSyncDates(){const on=$('srPerf').checked;$('srDatesWrap').style.display=on?'':'none';$('srD1').disabled=$('srD2').disabled=!on}
 ['srPerf','srWallets','srContracts','srDeductions','srBooking'].forEach(id=>$(id).onchange=supRepSyncDates);
-$('supRepB').onclick=()=>{if(!CUR||CUR.r!=='admin')return;$('supRepModal').style.display='block';if(!$('srD2').value){const d=new Date();d.setDate(d.getDate()-1);$('srD2').value=d.toISOString().slice(0,10)}if(!$('srD1').value)$('srD1').value=$('srD2').value;supRepSyncDates()};
+$('supRepB').onclick=()=>{if(!CUR||CUR.r!=='admin')return;$('supRepModal').style.display='block';if(!$('srD2').value){const d=new Date();d.setDate(d.getDate()-1);$('srD2').value=d.toISOString().slice(0,10)}if(!$('srD1').value){const m=new Date().toISOString().slice(0,8)+'01';$('srD1').value=m<$('srD2').value?m:$('srD2').value}supRepSyncDates()};
 function supRepToggle(sup,on){if(on)SUPREP_SEL.add(sup);else SUPREP_SEL.delete(sup);const c=$('srFltCount');if(c)c.textContent='بيظهر '+NF(supRepFiltered().length)+' من '+NF(SUPREP_LAST.length)+' · متحدد '+NF([...SUPREP_SEL].length)}
 function supRepToggleAll(on){const flt=supRepFiltered();for(const x of flt){if(on)SUPREP_SEL.add(x.sup);else SUPREP_SEL.delete(x.sup)}supRepRenderReady()}
 async function supRepDownload(sup){
