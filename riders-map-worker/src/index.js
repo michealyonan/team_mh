@@ -1720,7 +1720,7 @@ function parseCsv(text) {
    توصل لبيانات مشرف تاني). المطابقة اسم-لحساب بالتطبيع الكامل بس (مفيش
    تخمين جزئي: التقرير فيه بيانات، والغلط هنا = تسريب لمشرف تاني). */
 const PERF_SHEET_ID = '1_80LVAdt68HgKKvODqDZeIo29zVTxNb2fzJh6xmUfD8';
-const REPORT_TYPES = { perf: 'أداء المناديب', wallets: 'المحافظ', contracts: 'انتهاء العقود', deductions: 'الاستقطاعات', booking: 'الحجز' };
+const REPORT_TYPES = { perf: 'أداء المناديب', wallets: 'المحافظ', contracts: 'انتهاء العقود', deductions: 'الاستقطاعات', booking: 'الحجز', payout: 'قبض المناديب' };
 const _repUse = new Map(); // day:username -> count (in-memory rate limit, كفاية لزرار يدوي)
 
 function repNameKey(value) {
@@ -1756,13 +1756,13 @@ const HC_GID = '2127591673'; // شيت الهيدكاونت: صف واحد لك�
 // ملحوظة: gviz out:csv بيطبّق where لكن بيرجّع كل الأعمدة بترتيبها الأصلي — القراءة بالأعمدة الأصلية.
 // gviz ساعات بيرجع HTTP 200 مع صفحة خطأ HTML بدل الـ CSV (ضغط/ريت ليميت) — من غير فحص كانت بتطلع
 // نتيجة فاضية صامتة (باج Micheal 25 Nov: "التاريخ غلط" ومعاينة فاضية). الفحص: صف الهيدر لازم يبدأ بالعمود المتوقع، ولو لأ نعيد المحاولة مرة وبعدين نرمي خطأ واضح.
-async function repFetchCsv(url, expectHeader) {
+async function repFetchCsv(url, expectHeader, keepHeader) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url + '&_=' + Date.now());
       if (!res.ok) continue;
       const rows = parseCsv(await res.text());
-      if (rows.length && String(rows[0][0] || '').trim() === expectHeader) return rows.slice(1);
+      if (rows.length && String(rows[0][0] || '').trim() === expectHeader) return keepHeader ? rows : rows.slice(1);
     } catch (e) {}
   }
   throw new Error('sheet_fetch_failed');
@@ -1882,6 +1882,37 @@ async function repFetchDedLatest() {
   return { byId, weekList, hcSup, month: pick };
 }
 
+/* قبض المناديب في تقارير المشرفين (Micheal 28 Nov): كل أعمدة تابة «نتائج السحب» (بترتيب الشيت وبأصفارها وفاضيها)
+   لآخر (شهر،سنة) موجود في التابة، وتاب لكل أسبوع. المشرف من هيدكاونت شيت القبض (نفس مصدر الاستقطاعات).
+   المصدر بيتحدّث بإيد Micheal، فالتقرير بيعكس آخر تحديث للتابة. */
+async function repFetchPayout() {
+  const base = 'https://docs.google.com/spreadsheets/d/' + REP_PAY_SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&gid=';
+  const monthRows = await repFetchCsv(base + REP_SAHB_GID + '&tq=' + encodeURIComponent('select AY, AZ, count(A) group by AY, AZ'), 'Month');
+  let pick = null;
+  for (const r of monthRows) {
+    const mo = repNum(r[0]), y = repNum(r[1]), n = repNum(r[2]);
+    if (!mo || !y || !n) continue;
+    if (!pick || y * 100 + mo > pick.y * 100 + pick.mo) pick = { y, mo };
+  }
+  const hcRows = await repFetchCsv(base + REP_PAY_HC_GID, 'ID');
+  const hcSup = new Map();
+  for (const r of hcRows) {
+    const id = String(r[0] || '').trim();
+    if (id && !hcSup.has(id)) hcSup.set(id, String(r[2] || '').trim());
+  }
+  if (!pick) return { headers: [], rows: [], hcSup, month: null };
+  const all = await repFetchCsv(base + REP_SAHB_GID + '&tq=' + encodeURIComponent('select * where AY = ' + pick.mo + ' and AZ = ' + pick.y), 'كود الطيار', true);
+  const headers = all[0].slice(0, 52).map(h => String(h || '').trim());
+  return { headers, rows: all.slice(1).filter(r => String(r[0] || '').trim()), hcSup, month: pick };
+}
+// خلية رقمية في CSV (أرقام عربية أو ٫ ٬) -> رقم حقيقي في الإكسيل؛ أي نص تاني ('-' أو فاضي أو اسم) يفضل زي ما هو
+function repPayCell(v, textCol) {
+  const t = String(v == null ? '' : v).trim();
+  if (textCol || !t) return t;
+  const n = t.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[٬,\s]/g, '').replace(/٫/g, '.');
+  return /^-?\d+(\.\d+)?$/.test(n) ? parseFloat(n) : t;
+}
+
 /* ---- مولّد Excel بسيط: ZIP تخزين مباشر (من غير ضغط) + XML جداول ----
    مفيش npm جوّه الـ Worker، فالملف بيتبني يدوي — صيغة xlsx قياسية بـ inline strings */
 const REP_CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -1949,7 +1980,7 @@ async function repAssemble(env, types, d1, d2) {
   const group = (name) => {
     const k = repNameKey(name);
     let g = bySup.get(k);
-    if (!g) { g = { name: String(name || '').trim(), perf: new Map(), hc: [], ded: [], bk: [] }; bySup.set(k, g); }
+    if (!g) { g = { name: String(name || '').trim(), perf: new Map(), hc: [], ded: [], bk: [], pay: [] }; bySup.set(k, g); }
     return g;
   };
   let latestDay = '', perfRowCount = 0;
@@ -1979,6 +2010,15 @@ async function repAssemble(env, types, d1, d2) {
   if (types.includes('booking')) jobs.push((async () => {
     bookData = await repFetchBooking();
     for (const x of bookData.roster) { if (!x.sup) continue; group(x.sup).bk.push(x); }
+  })());
+  let payData = null;
+  if (types.includes('payout')) jobs.push((async () => {
+    payData = await repFetchPayout();
+    for (const r of payData.rows) {
+      const supName = payData.hcSup.get(String(r[0] || '').trim()) || '';
+      if (!supName) continue; // مندوب مش في هيدكاونت القبض — مفيش تخمين لمشرفه
+      group(supName).pay.push(r);
+    }
   })());
   let dedData = null;
   if (types.includes('deductions')) jobs.push((async () => {
@@ -2054,11 +2094,31 @@ async function repAssemble(env, types, d1, d2) {
       }
       sheets.splice(bkStart, 0, { name: 'ملخص الحجز', headers: ['اليوم', 'إجمالي المناديب', 'الحاجزون', 'غير الحاجزين', 'نسبة الحجز %', 'الساعات المحجوزة', 'عدد الشيفتات'], rows: sum });
     }
+    if (types.includes('payout') && payData && g.pay.length) {
+      const H = payData.headers, numIdx = (label) => H.findIndex(h => h.replace(/\s+/g, '') === label.replace(/\s+/g, ''));
+      const iOrd = numIdx('إجمالى الاودرات'), iHrs = numIdx('أجمالى الساعات'), iNet = numIdx('صافي القبض'), iWeek = numIdx('Week');
+      const byWeek = new Map();
+      for (const r of g.pay) {
+        const wRaw = String(r[iWeek] || '').trim(), wm = wRaw.match(/(\d+)/), key = /last/i.test(wRaw) ? 99 : (wm ? +wm[1] : 50);
+        let w = byWeek.get(key); if (!w) { w = { label: wRaw || ('Week ' + key), rows: [] }; byWeek.set(key, w); }
+        w.rows.push(r);
+      }
+      const payStart = sheets.length, sum = [];
+      for (const key of [...byWeek.keys()].sort((a, b) => a - b)) {
+        const w = byWeek.get(key);
+        const rows = w.rows.slice().sort((a, b) => String(a[1] || '').localeCompare(String(b[1] || ''), 'ar')).map(r => H.map((_, i) => repPayCell(r[i], i < 6 || i === 48)));
+        const tot = (i) => i < 0 ? 0 : Math.round(w.rows.reduce((t, r) => t + repNum(r[i]), 0) * 100) / 100;
+        sum.push([w.label, w.rows.length, tot(iOrd), tot(iHrs), tot(iNet)]);
+        sheets.push({ name: ('قبض ' + w.label).slice(0, 31), headers: H, rows });
+      }
+      sheets.splice(payStart, 0, { name: 'ملخص قبض المناديب', headers: ['الأسبوع', 'عدد المناديب', 'إجمالي الأوردرات', 'إجمالي الساعات', 'إجمالي صافي القبض'], rows: sum });
+    }
     const ids = new Set();
     for (const x of g.perf.values()) ids.add(x.id);
     for (const x of g.bk) ids.add(x.id);
     for (const x of g.hc) ids.add(x.id);
     for (const x of g.ded) ids.add(x.id);
+    for (const r of g.pay) ids.add(String(r[0] || '').trim());
     files.set(k, { name: g.name, riders: ids.size, sheets });
   }
   return { files, latestDay, perfRowCount };
