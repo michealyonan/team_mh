@@ -1998,6 +1998,7 @@ function repBuildSearchSheet(sheetsInfo, headers) {
   cells.push([{ v: 'الحالة', s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF(' + repColName(i + 1) + '$6=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 4 }))]);
   cells.push([{ v: 'رقم الصف في تاب الأسبوع', s: 5 }, ...sheetsInfo.map(w => ({ f: 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)', cv: 0, s: 5 }))]);
   headers.forEach((hd, r) => {
+    if (/^(salaries type|week|month|year)$/i.test(String(hd).trim())) return; // Micheal 28 Nov: الأسبوع مكتوب في عناوين الأعمدة، فالصفوف دي تكرار
     if (r === 0) return; // كود الطيار متكرر مع الخانة الصفراء — Micheal 28 Nov: مش مطلوب في البحث
     const col = repColName(r);
     cells.push([{ v: hd, s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(' + repColName(i + 1) + '$6=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',' + repColName(i + 1) + '$6))', cv: '—', s: 4 }))]);
