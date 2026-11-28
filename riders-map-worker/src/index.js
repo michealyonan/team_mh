@@ -1990,20 +1990,27 @@ function repCustomSheetXml(sh) {
 function repBuildSearchSheet(sheetsInfo, headers) {
   const q = n => "'" + String(n).replace(/'/g, "''") + "'";
   const weekLabel = l => { const m = String(l).match(/^week\s*(\d+)$/i); return m ? 'الأسبوع ' + m[1] : String(l); };
+  const HR = 10; // صف المساعد المخفي (رقم الصف في كل تاب أسبوع)
   const cells = [];
   cells.push([{ v: 'كود الطيار', s: 3 }, { v: '', s: 1 }]);
+  // Micheal 28 Nov: بيانات الهوية (الاسم، المكتب، نقطة الانطلاق، المدينة، المركبة) مرة واحدة فوق جنب الخانة الصفراء، مش صفوف في المقارنة. فاضي لو مفيش بيانات.
+  for (let r = 1; r <= 5; r++) {
+    const col = repColName(r);
+    let f = '""';
+    for (let i = sheetsInfo.length - 1; i >= 0; i--) f = 'IF(' + repColName(i + 1) + '$' + HR + '>0,INDEX(' + q(sheetsInfo[i].name) + '!$' + col + ':$' + col + ',' + repColName(i + 1) + '$' + HR + ')&"",' + f + ')';
+    cells.push([{ v: headers[r], s: 3 }, { f, cv: '', s: 4 }]);
+  }
   cells.push([{ v: 'اكتب كود الطيار في الخانة الصفراء فوق، وبياناته هتظهر تحت في عمود كل أسبوع', s: 5 }]);
-  cells.push([]);
   cells.push([{ v: 'الحقل', s: 2 }, ...sheetsInfo.map(w => ({ v: weekLabel(w.label), s: 2 }))]);
-  cells.push([{ v: 'الحالة', s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF(' + repColName(i + 1) + '$6=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 4 }))]);
+  cells.push([{ v: 'الحالة', s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF(' + repColName(i + 1) + '$' + HR + '=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 4 }))]);
   cells.push([{ v: 'رقم الصف في تاب الأسبوع', s: 5 }, ...sheetsInfo.map(w => ({ f: 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)', cv: 0, s: 5 }))]);
   headers.forEach((hd, r) => {
-    if (/^(salaries type|week|month|year)$/i.test(String(hd).trim())) return; // Micheal 28 Nov: الأسبوع مكتوب في عناوين الأعمدة، فالصفوف دي تكرار
-    if (r === 0) return; // كود الطيار متكرر مع الخانة الصفراء — Micheal 28 Nov: مش مطلوب في البحث
+    if (/^(salaries type|week|month|year)$/i.test(String(hd).trim())) return; // الأسبوع مكتوب في عناوين الأعمدة
+    if (r <= 5) return; // الكود + الهوية فوق
     const col = repColName(r);
-    cells.push([{ v: hd, s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(' + repColName(i + 1) + '$6=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',' + repColName(i + 1) + '$6))', cv: '—', s: 4 }))]);
+    cells.push([{ v: hd, s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(' + repColName(i + 1) + '$' + HR + '=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',' + repColName(i + 1) + '$' + HR + '))', cv: '—', s: 4 }))]);
   });
-  return { name: 'بحث', custom: true, cells, cols: [36, ...sheetsInfo.map(() => 46)], freezeRows: 6, freezeCols: 1, hiddenRows: [6] };
+  return { name: 'بحث', custom: true, cells, cols: [36, ...sheetsInfo.map(() => 46)], freezeRows: 8, freezeCols: 1, hiddenRows: [HR] };
 }
 function repBuildXlsx(sheets) {
   const enc = new TextEncoder(), files = [];
