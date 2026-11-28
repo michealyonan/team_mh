@@ -1560,7 +1560,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div class="row"><h3 style="margin:0">🕵️ مرات دخول المشرفين اليوم</h3><button class="btn" id="loginAuditScreenshot" type="button">📸 اسكرين الجدول</button><button class="btn pr" id="loginAuditRefresh">🔄 تحديث</button><button class="btn" id="supMapToggle" type="button" onclick="toggleSupMap()">🗺️ الخريطة</button><button class="btn" style="margin-inline-start:auto" onclick="$('loginAuditModal').style.display='none'">✕</button></div>
    <div class="sub" id="loginAuditStatus" role="status" style="margin:8px 0">اضغط تحديث لعرض السجل.</div>
    <input id="loginAuditSearch" type="search" placeholder="🔎 ابحث باسم المشرف أو اسم المستخدم" aria-label="ابحث باسم المشرف أو اسم المستخدم" style="width:100%;margin:0 0 10px"><div id="supMapWrap" style="display:none;margin-bottom:10px"><div id="supMapCanvas" style="height:55vh;border-radius:10px;overflow:hidden"></div><div class="sub" id="supMapStatus" role="status" style="margin-top:4px"></div></div>
-   <div class="tw" style="max-height:65vh;overflow:auto"><table style="min-width:0"><thead><tr><th>#</th><th>المشرف</th><th>اسم المستخدم</th><th>عدد مرات الدخول</th><th>الدور</th></tr></thead><tbody id="loginAuditBody"></tbody></table></div>
+   <div class="tw" style="max-height:65vh;overflow:auto"><table style="min-width:0"><thead><tr><th>#</th><th>المشرف</th><th>اسم المستخدم</th><th>عدد مرات الدخول</th><th>الدور</th><th>الموقع</th></tr></thead><tbody id="loginAuditBody"></tbody></table></div>
    <div class="sub" id="loginAuditScreenshotStatus" role="status" aria-live="polite" style="margin-top:8px;display:none"></div>
   </div>
  </div>
@@ -3532,6 +3532,7 @@ function loadTodayLoginAudit(){
     if(error){status.textContent='⚠️ تعذّر تحميل السجل: '+error.message;return    }
     window.LOGIN_AUDIT_ROWS=rows;
     renderLoginAuditRows();
+    loadLoginAuditGeo();
   };
   window[callback]=response=>{
     if(!response||response.status!=='ok'||!response.table){finish(new Error(response&&response.errors&&response.errors[0]&&response.errors[0].detailed_message||'تعذّر قراءة التابة.'));return}
@@ -3555,6 +3556,35 @@ function loadTodayLoginAudit(){
   script.src=`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?sheet=${encodeURIComponent('سجل دخول الداشبورد')}&headers=1&tqx=out:json;responseHandler:${callback}&_=${Date.now()}`;
   document.head.appendChild(script);
 }
+let SUP_GEO=null,SUP_GEO_NAMES={};
+try{SUP_GEO_NAMES=JSON.parse(localStorage.getItem('supGeoNames')||'{}')||{}}catch(e){SUP_GEO_NAMES={}}
+function supGeoKey(lat,lon){return (+lat).toFixed(3)+','+(+lon).toFixed(3)}
+function supGeoAgo(ts){const m=Math.max(0,Math.round((Date.now()-ts)/60000));if(m<1)return 'دلوقتي';if(m<60)return 'من '+NF(m)+' د';const h=Math.round(m/60);if(h<24)return 'من '+NF(h)+' س';return 'من '+NF(Math.round(h/24))+' يوم'}
+function loginAuditGeoFor(person){if(!SUP_GEO)return null;for(const u of person.usernames){const g=SUP_GEO.get(String(u).trim().toLowerCase());if(g)return g}return null}
+function loginAuditLocCell(person){
+  const g=loginAuditGeoFor(person);
+  if(!g)return '<td class="login-audit-loc" title="'+(SUP_GEO?'مفيش موقع متسجل':'جارٍ تحميل المواقع')+'">'+(SUP_GEO?'—':'…')+'</td>';
+  const key=supGeoKey(g.lat,g.lon),nm=SUP_GEO_NAMES[key];
+  return '<td class="login-audit-loc" data-geo="'+key+'" data-lat="'+(+g.lat)+'" data-lon="'+(+g.lon)+'"><span class="lal-name">'+esc(nm||'…')+'</span><br><small class="sub">'+esc(supGeoAgo(+g.ts))+'</small></td>';
+}
+async function loginAuditGeoFetchName(lat,lon){
+  const key=supGeoKey(lat,lon);if(SUP_GEO_NAMES[key])return SUP_GEO_NAMES[key];
+  let name='';
+  try{const r=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+(+lat).toFixed(4)+'&longitude='+(+lon).toFixed(4)+'&localityLanguage=ar');if(r.ok){const d=await r.json();name=[d.locality,d.city||d.principalSubdivision].filter((v,i,a)=>v&&a.indexOf(v)===i).join('، ')}}catch(e){}
+  if(name){SUP_GEO_NAMES[key]=name;try{localStorage.setItem('supGeoNames',JSON.stringify(SUP_GEO_NAMES))}catch(e){}}
+  return name;
+}
+async function loadLoginAuditGeo(){
+  try{
+    const d=await api('/api/geo');SUP_GEO=new Map;
+    for(const g of d.items||[]){const k=String(g.u||'').trim().toLowerCase();if(k&&Number.isFinite(+g.lat)&&Number.isFinite(+g.lon)&&!SUP_GEO.has(k))SUP_GEO.set(k,g)}
+  }catch(e){SUP_GEO=new Map}
+  renderLoginAuditRows();
+  const cells=[...document.querySelectorAll('#loginAuditBody td[data-geo]')],todo=new Map;
+  for(const c of cells){if(!SUP_GEO_NAMES[c.dataset.geo]&&!todo.has(c.dataset.geo))todo.set(c.dataset.geo,[c.dataset.lat,c.dataset.lon])}
+  const entries=[...todo.entries()];let next=0;
+  await Promise.all(Array.from({length:4},async()=>{while(next<entries.length){const[k,[la,lo]]=entries[next++];const nm=await loginAuditGeoFetchName(la,lo);document.querySelectorAll('#loginAuditBody td[data-geo="'+k+'"] .lal-name').forEach(el=>{el.textContent=nm||'موقع متسجل (الاسم مش متاح)'})}}));
+}
 function renderLoginAuditRows(){
   const body=$('loginAuditBody'),query=String($('loginAuditSearch').value||'').trim().toLocaleLowerCase('ar');
   const visibleRows=(window.LOGIN_AUDIT_ROWS||[]).filter(row=>{
@@ -3576,8 +3606,8 @@ function renderLoginAuditRows(){
   );
   body.innerHTML=rows.map((person,index)=>{
     const name=person.displayName||[...person.usernames][0]||'—',usernames=[...person.usernames].join('، ')||'—';
-    return`<tr><td>${index+1}</td><td><button type="button" class="login-audit-person" data-audit-index="${index}" aria-label="عرض مواعيد دخول ${esc(name)}" aria-expanded="false" aria-controls="loginAuditTimes${index}"><span>${esc(name)}</span><span class="login-audit-chevron" aria-hidden="true">▼</span></button></td><td dir="ltr">${esc(usernames)}</td><td><b>${NF(person.times.length)}</b></td><td>${esc(person.role||'—')}</td></tr><tr class="login-audit-detail" id="loginAuditTimes${index}" hidden><td colspan="5"><div class="login-audit-times" aria-label="مواعيد دخول ${esc(name)}">${person.times.map((time,timeIndex)=>`<span class="login-audit-time"><b>${NF(timeIndex+1)}.</b> ${esc(time)}</span>`).join('')}</div></td></tr>`;
-  }).join('')||'<tr><td colspan="5" class="sub">لا توجد نتائج.</td></tr>';
+    return`<tr><td>${index+1}</td><td><button type="button" class="login-audit-person" data-audit-index="${index}" aria-label="عرض مواعيد دخول ${esc(name)}" aria-expanded="false" aria-controls="loginAuditTimes${index}"><span>${esc(name)}</span><span class="login-audit-chevron" aria-hidden="true">▼</span></button></td><td dir="ltr">${esc(usernames)}</td><td><b>${NF(person.times.length)}</b></td><td>${esc(person.role||'—')}</td>${loginAuditLocCell(person)}</tr><tr class="login-audit-detail" id="loginAuditTimes${index}" hidden><td colspan="6"><div class="login-audit-times" aria-label="مواعيد دخول ${esc(name)}">${person.times.map((time,timeIndex)=>`<span class="login-audit-time"><b>${NF(timeIndex+1)}.</b> ${esc(time)}</span>`).join('')}</div></td></tr>`;
+  }).join('')||'<tr><td colspan="6" class="sub">لا توجد نتائج.</td></tr>';
   body.onclick=event=>{
     const toggle=event.target.closest('.login-audit-person');
     if(!toggle||!body.contains(toggle))return;
