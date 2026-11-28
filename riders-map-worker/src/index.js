@@ -1720,7 +1720,7 @@ function parseCsv(text) {
    توصل لبيانات مشرف تاني). المطابقة اسم-لحساب بالتطبيع الكامل بس (مفيش
    تخمين جزئي: التقرير فيه بيانات، والغلط هنا = تسريب لمشرف تاني). */
 const PERF_SHEET_ID = '1_80LVAdt68HgKKvODqDZeIo29zVTxNb2fzJh6xmUfD8';
-const REPORT_TYPES = { perf: 'أداء المناديب', wallets: 'المحافظ', contracts: 'انتهاء العقود', deductions: 'الاستقطاعات' };
+const REPORT_TYPES = { perf: 'أداء المناديب', wallets: 'المحافظ', contracts: 'انتهاء العقود', deductions: 'الاستقطاعات', booking: 'الحجز' };
 const _repUse = new Map(); // day:username -> count (in-memory rate limit, كفاية لزرار يدوي)
 
 function repNameKey(value) {
@@ -1773,6 +1773,51 @@ async function repFetchPerfRange(d1, d2) {
 }
 async function repFetchHc() {
   return repFetchCsv('https://docs.google.com/spreadsheets/d/' + PERF_SHEET_ID + '/gviz/tq?tqx=out:csv&gid=' + HC_GID + '&headers=1', 'ID المندوب');
+}
+/* الحجز في تقارير المشرفين: نفس مصدر شاشة «مقارنة قاعدة البيانات بالحجوزات» —
+   الروستر من تاب قاعدة البيانات (ID/الاسم/الزون/المشرف) والشيفتات المحجوزة من تاب تصدير الشيفتات (كود الموظف + تاريخ البداية المخطط).
+   المندوب «حاجز» في يوم لو ليه شيفت واحد على الأقل في اليوم ده. القراءة بالهيدر. */
+const REP_BOOK_SHEET_ID = '1OLvK2_Wi7k8jTa9K1FdLkNjQwpMD5ntMsG_pC8woTlk', REP_BOOK_SHIFT_GID = '963721718', REP_BOOK_DB_GID = '74019377';
+function repDurMin(v) {
+  const t = String(v || '').trim(), m = t.match(/^(-?)(\d+):([0-5]\d)(?::([0-5]\d))?$/);
+  if (m) return (m[1] ? -1 : 1) * (+m[2] * 60 + +m[3] + (m[4] ? +m[4] / 60 : 0));
+  return 0;
+}
+async function repFetchBooking() {
+  const base = 'https://docs.google.com/spreadsheets/d/' + REP_BOOK_SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&gid=';
+  const [shiftRows, dbRows, hcRows] = await Promise.all([
+    repFetchCsv(base + REP_BOOK_SHIFT_GID, 'shift id'),
+    repFetchCsv(base + REP_BOOK_DB_GID, 'ID'),
+    repFetchHc(),
+  ]);
+  const days = new Map(); // day -> Map(id -> [{sp,start,end,min}])
+  const shiftIds = new Set();
+  for (const r of shiftRows) {
+    const id = String(r[1] || '').trim().replace(/\.0$/, ''), day = repNormDay(r[7]);
+    if (!id || !day) continue;
+    shiftIds.add(id);
+    let m = days.get(day); if (!m) { m = new Map(); days.set(day, m); }
+    let a = m.get(id); if (!a) { a = []; m.set(id, a); }
+    a.push({ sp: String(r[4] || '').trim(), start: String(r[9] || '').trim(), end: String(r[10] || '').trim(), min: repDurMin(r[11]) });
+  }
+  /* الروستر = كل المناديب الشغالين من الهيدكاونت (مشرفهم + المدينة) + تاب قاعدة البيانات (المشرف والزون بتوعها أولى لو موجودة)،
+     + أي مندوب ليه شيفت حتى لو حالته إقالة. تاب قاعدة البيانات لوحده مش كفاية: معرّفاته مش بتطابق معرّفات تصدير الشيفتات. */
+  const byId = new Map();
+  for (const r of hcRows) {
+    const id = String(r[0] || '').trim().replace(/\.0$/, ''), sup = String(r[9] || '').trim(), st = String(r[5] || '').trim();
+    if (!id || !sup) continue;
+    if (st === 'إقالة' && !shiftIds.has(id)) continue;
+    byId.set(id, { id, n: String(r[1] || '').trim(), z: String(r[4] || '').trim(), sup });
+  }
+  for (const r of dbRows) {
+    const id = String(r[0] || '').trim().replace(/\.0$/, ''), name = String(r[1] || '').trim(), sup = String(r[4] || '').trim(), zone = String(r[3] || '').trim();
+    if (!id || !name) continue;
+    const cur = byId.get(id);
+    if (cur) { if (sup) cur.sup = sup; if (zone) cur.z = zone; }
+    else if (sup) byId.set(id, { id, n: name, z: zone, sup });
+  }
+  const unmatchedShiftIds = [...shiftIds].filter(id => !byId.has(id));
+  return { days: [...days.keys()].sort(), shifts: days, roster: [...byId.values()], unmatchedShiftIds };
 }
 async function repLatestDay() {
   try {
@@ -1904,7 +1949,7 @@ async function repAssemble(env, types, d1, d2) {
   const group = (name) => {
     const k = repNameKey(name);
     let g = bySup.get(k);
-    if (!g) { g = { name: String(name || '').trim(), perf: new Map(), hc: [], ded: [] }; bySup.set(k, g); }
+    if (!g) { g = { name: String(name || '').trim(), perf: new Map(), hc: [], ded: [], bk: [] }; bySup.set(k, g); }
     return g;
   };
   let latestDay = '', perfRowCount = 0;
@@ -1930,6 +1975,11 @@ async function repAssemble(env, types, d1, d2) {
     }
   })());
   jobs.push((async () => { latestDay = await repLatestDay(); })());
+  let bookData = null;
+  if (types.includes('booking')) jobs.push((async () => {
+    bookData = await repFetchBooking();
+    for (const x of bookData.roster) { if (!x.sup) continue; group(x.sup).bk.push(x); }
+  })());
   let dedData = null;
   if (types.includes('deductions')) jobs.push((async () => {
     dedData = await repFetchDedLatest();
@@ -1985,8 +2035,28 @@ async function repAssemble(env, types, d1, d2) {
         rows: body,
       });
     }
+    if (types.includes('booking') && bookData && g.bk.length) {
+      const sum = [], bkStart = sheets.length;
+      for (const day of bookData.days) {
+        const dm = bookData.shifts.get(day) || new Map();
+        const list = g.bk.map(x => {
+          const sh = dm.get(x.id) || [];
+          const min = sh.reduce((t, y) => t + y.min, 0);
+          return { x, sh, min };
+        }).sort((a, b) => (b.sh.length > 0) - (a.sh.length > 0) || a.x.n.localeCompare(b.x.n, 'ar'));
+        const booked = list.filter(l => l.sh.length).length;
+        sum.push([day, list.length, booked, list.length - booked, list.length ? Math.round(booked / list.length * 1000) / 10 : 0, Math.round(list.reduce((t, l) => t + l.min, 0) / 6) / 10, list.reduce((t, l) => t + l.sh.length, 0)]);
+        sheets.push({
+          name: ('حجز ' + day).slice(0, 31),
+          headers: ['الكود', 'الاسم', 'الزون', 'حالة الحجز', 'عدد الشيفتات', 'إجمالي الساعات', 'نقطة البداية', 'مواعيد الشيفتات'],
+          rows: list.map(({ x, sh, min }) => [x.id, x.n, x.z, sh.length ? 'حاجز' : 'غير حاجز', sh.length, Math.round(min / 6) / 10, [...new Set(sh.map(y => y.sp).filter(Boolean))].join(' · '), sh.map(y => (y.start || '?') + ' - ' + (y.end || '?')).join(' | ')]),
+        });
+      }
+      sheets.splice(bkStart, 0, { name: 'ملخص الحجز', headers: ['اليوم', 'إجمالي المناديب', 'الحاجزون', 'غير الحاجزين', 'نسبة الحجز %', 'الساعات المحجوزة', 'عدد الشيفتات'], rows: sum });
+    }
     const ids = new Set();
     for (const x of g.perf.values()) ids.add(x.id);
+    for (const x of g.bk) ids.add(x.id);
     for (const x of g.hc) ids.add(x.id);
     for (const x of g.ded) ids.add(x.id);
     files.set(k, { name: g.name, riders: ids.size, sheets });
