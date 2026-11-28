@@ -1983,7 +1983,7 @@ function repCustomSheetXml(sh) {
   xml += '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"' + (sh.freezeRows ? '' : '') + '>' + (sh.freezeRows ? (sh.freezeCols ? '<pane xSplit="' + sh.freezeCols + '" ySplit="' + sh.freezeRows + '" topLeftCell="' + repColName(sh.freezeCols) + (sh.freezeRows + 1) + '" activePane="bottomRight" state="frozen"/>' : '<pane ySplit="' + sh.freezeRows + '" topLeftCell="A' + (sh.freezeRows + 1) + '" activePane="bottomLeft" state="frozen"/>') : '') + '</sheetView></sheetViews>';
   xml += '<sheetFormatPr defaultRowHeight="19" customHeight="1"/>';
   xml += '<cols>' + sh.cols.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>';
-  sh.cells.forEach((row, i) => { if (row.length) xml += '<row r="' + (i + 1) + '">' + row.map((c, k) => c ? cell(c, i + 1, k) : '').join('') + '</row>'; });
+  sh.cells.forEach((row, i) => { if (row.length) xml += '<row r="' + (i + 1) + '"' + (sh.hiddenRows && sh.hiddenRows.includes(i + 1) ? ' hidden="1"' : '') + '>' + row.map((c, k) => c ? cell(c, i + 1, k) : '').join('') + '</row>'; });
   return xml + '</sheetData></worksheet>';
 }
 // الأسابيع جنب بعض: صف لكل حقل، العنوان في أول عمود (أقصى اليمين في الشيت RTL) وعمود لكل أسبوع. sheetsInfo = [{ name: اسم تاب الأسبوع, label }], headers = أعمدة تاب الأسبوع (الكود أول عمود)
@@ -1998,10 +1998,11 @@ function repBuildSearchSheet(sheetsInfo, headers) {
   cells.push([{ v: 'الحالة', s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(TRIM($B$1&"")="","اكتب كود الطيار فوق",IF(' + repColName(i + 1) + '$6=0,"غير موجود في الأسبوع ده","موجود"))', cv: 'اكتب كود الطيار فوق', s: 4 }))]);
   cells.push([{ v: 'رقم الصف في تاب الأسبوع', s: 5 }, ...sheetsInfo.map(w => ({ f: 'IFERROR(MATCH(TRIM($B$1&""),' + q(w.name) + '!$A:$A,0),0)', cv: 0, s: 5 }))]);
   headers.forEach((hd, r) => {
+    if (r === 0) return; // كود الطيار متكرر مع الخانة الصفراء — Micheal 28 Nov: مش مطلوب في البحث
     const col = repColName(r);
     cells.push([{ v: hd, s: 3 }, ...sheetsInfo.map((w, i) => ({ f: 'IF(' + repColName(i + 1) + '$6=0,"—",INDEX(' + q(w.name) + '!$' + col + ':$' + col + ',' + repColName(i + 1) + '$6))', cv: '—', s: 4 }))]);
   });
-  return { name: 'بحث', custom: true, cells, cols: [36, ...sheetsInfo.map(() => 46)], freezeRows: 6, freezeCols: 1 };
+  return { name: 'بحث', custom: true, cells, cols: [36, ...sheetsInfo.map(() => 46)], freezeRows: 6, freezeCols: 1, hiddenRows: [6] };
 }
 function repBuildXlsx(sheets) {
   const enc = new TextEncoder(), files = [];
