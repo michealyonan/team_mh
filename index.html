@@ -4063,7 +4063,7 @@ async function supRepDownload(sup){
     const r=await fetch(API_BASE+'/api/reports/preview',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken()},body:JSON.stringify({types,d1,d2,sup})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const blob=await r.blob(),a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download='team_mh_report_'+(d1===d2?d1:d1+'_to_'+d2)+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    a.href=URL.createObjectURL(blob);a.download=(String(sup||'').replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'team_mh_report')+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){alert('تعذّر تحميل الملف: '+(e.message||e))}
 }
 function supRepSection(title,items,render){

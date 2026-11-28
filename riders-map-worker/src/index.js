@@ -2012,6 +2012,8 @@ function repBuildSearchSheet(sheetsInfo, headers) {
   });
   return { name: 'بحث', custom: true, cells, cols: [36, ...sheetsInfo.map(() => 46)], freezeRows: 8, freezeCols: 1, hiddenRows: [HR] };
 }
+// Micheal 28 Nov: اسم الملف = اسم المشرف (بيتبعت ويتحوّل، لازم يتعرف عليه من الاسم)
+function repFileName(supName) { const n = String(supName || '').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); return (n || 'team_mh_report') + '.xlsx'; }
 function repBuildXlsx(sheets) {
   const enc = new TextEncoder(), files = [];
   let types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
@@ -3151,7 +3153,7 @@ async function handleFetch(request, rawEnv, ctx) {
           const bytes = repBuildXlsx(f.sheets);
           return new Response(bytes, { headers: {
             'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition': 'attachment; filename="' + attName + '"',
+            'Content-Disposition': 'attachment; filename="team_mh_report.xlsx"; filename*=UTF-8\'\'' + encodeURIComponent(repFileName(f.name)),
           } });
         }
         const { matched, noAccount, ambiguous } = await repMatchUsers(env, files);
@@ -3177,7 +3179,7 @@ async function handleFetch(request, rawEnv, ctx) {
             const bytes = repBuildXlsx(m.file.sheets);
             const sections = types.map(t => '• ' + REPORT_TYPES[t]).join('\n');
             const text = 'أهلًا ' + m.user.n + ' 👋\n\nده تقرير TEAM MH عن ' + (d1 === d2 ? 'يوم ' + d1 : 'الفترة من ' + d1 + ' إلى ' + d2) + ' — البيانات اللي فيه خاصة بمناديبك بس.\n\nالأقسام الموجودة في ملف الإكسل المرفق:\n' + sections + '\n\nالتقرير اتولّد أوتوماتيك من لوحة المتابعة. لو فيه رقم مش مظبوط كلم الإدارة.';
-            const mail = await sendMail(env, email, 'تقرير TEAM MH — ' + dayLabel, text, { name: attName, content: repU8ToB64(bytes) });
+            const mail = await sendMail(env, email, 'تقرير TEAM MH — ' + dayLabel, text, { name: repFileName(m.file.name), content: repU8ToB64(bytes) });
             if (mail.ok) sent.push({ sup: m.file.name, u: m.user.u, email, riders: m.file.riders });
             else failed.push({ sup: m.file.name, u: m.user.u, email, error: mail.error || ('HTTP ' + mail.status) });
           }
