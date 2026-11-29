@@ -355,6 +355,9 @@ async function getSessionUser(env, request) {
         .bind(row.token, row.u, row.expires, Date.now()).run();
     } catch (e) {}
   }
+  // 'gm' (مدير عام): sees every region and supervisor. Inside the worker it carries every permission a
+  // zone manager has (r='manager'); only the zone scoping differs, and a gm has no zone (s='').
+  if (row.r === 'gm') return { u: row.u, n: row.n, r: 'manager', gm: true, s: '', token: row.token, email: row.email, phone: row.phone, channel: row.channel };
   return { u: row.u, n: row.n, r: row.r, s: row.s, token: row.token, email: row.email, phone: row.phone, channel: row.channel };
 }
 
@@ -615,7 +618,7 @@ async function handleSheetProxy(request, env, json, url, ctx) {
 
 // --- Supervisor chat (Micheal 24 Nov): WhatsApp-style messaging between
 // admin, managers and supervisors. Stored in D1, polled from the dashboard.
-const CHAT_ROLES = ['admin', 'manager', 'sup'];
+const CHAT_ROLES = ['admin', 'manager', 'gm', 'sup'];
 async function handleChat(request, env, json, url) {
   const p = url.pathname;
   const user = await getSessionUser(env, request);
@@ -624,7 +627,7 @@ async function handleChat(request, env, json, url) {
   if (tabBlockedFor(await getHiddenTabs(env), 'chat', user)) return json({ error: 'tab_hidden' }, 403);
 
   if (p === '/api/chat/contacts' && request.method === 'GET') {
-    const rows = await env.DB.prepare("SELECT u,n,r,s FROM users WHERE status='active' AND r IN ('admin','manager','sup') AND u<>? ORDER BY n").bind(user.u).all();
+    const rows = await env.DB.prepare("SELECT u,n,r,s FROM users WHERE status='active' AND r IN ('admin','manager','gm','sup') AND u<>? ORDER BY n").bind(user.u).all();
     const pres = await env.DB.prepare('SELECT u,ts FROM chat_presence').all();
     const seen = new Map((pres.results || []).map(x => [x.u, x.ts]));
     return json({ contacts: (rows.results || []).map(x => ({ u: x.u, n: x.n, r: x.r, s: x.s, seen: seen.get(x.u) || 0 })) });
@@ -753,7 +756,7 @@ async function handleChat(request, env, json, url) {
       if (!/^data:audio\/(webm|mp4|ogg|mpeg|aac|x-m4a)(;[\w=.+-]+)*;base64,/.test(text) || text.length < 500 || text.length > 700000) return json({ error: 'bad_voice' }, 400);
     } else if (!text || text.length > 1000) return json({ error: 'bad_message' }, 400);
     if (!peer || peer === user.u) return json({ error: 'bad_message' }, 400);
-    const prow = await env.DB.prepare("SELECT u FROM users WHERE u=? AND status='active' AND r IN ('admin','manager','sup')").bind(peer).first();
+    const prow = await env.DB.prepare("SELECT u FROM users WHERE u=? AND status='active' AND r IN ('admin','manager','gm','sup')").bind(peer).first();
     if (!prow) return json({ error: 'bad_peer' }, 400);
     const ts = Date.now();
     const r = await env.DB.prepare('INSERT INTO chat_messages(from_u,to_u,body,kind,ts) VALUES(?,?,?,?,?)').bind(user.u, peer, text, kind, ts).run();
@@ -1543,8 +1546,8 @@ async function handleAuth(request, env, json, url) {
     if (p === '/api/auth/admin/users' && request.method === 'POST') {
       if (!body || !body.u || !body.r) return json({ error: 'missing_fields' }, 400);
       const u = String(body.u).toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
-      const r = ['admin', 'manager', 'sup', 'monitor', 'viewer', 'legal'].includes(body.r) ? body.r : 'sup';
-      const s = ['admin', 'monitor', 'legal'].includes(r) ? '' : String(body.s || '').slice(0, 120);
+      const r = ['admin', 'manager', 'gm', 'sup', 'monitor', 'viewer', 'legal'].includes(body.r) ? body.r : 'sup';
+      const s = ['admin', 'monitor', 'legal', 'gm'].includes(r) ? '' : String(body.s || '').slice(0, 120);
       const n = String(body.n || u).slice(0, 120);
       if (!u) return json({ error: 'invalid_username' }, 400);
       let emailUpd = null;
@@ -1633,9 +1636,9 @@ async function handleAuth(request, env, json, url) {
       const u = String(body.u).toLowerCase().slice(0, 60);
       const user = await env.DB.prepare("SELECT * FROM users WHERE u=? AND status='pending'").bind(u).first();
       if (!user) return json({ error: 'not_found' }, 404);
-      const r = ['admin', 'manager', 'sup', 'monitor', 'viewer', 'legal'].includes(body.r) ? body.r : 'sup';
-      const s = ['admin', 'monitor', 'viewer', 'legal'].includes(r) ? '' : String(body.s || '').slice(0, 120);
-      if (!['admin', 'monitor', 'viewer', 'legal'].includes(r) && !s) return json({ error: 'missing_fields' }, 400);
+      const r = ['admin', 'manager', 'gm', 'sup', 'monitor', 'viewer', 'legal'].includes(body.r) ? body.r : 'sup';
+      const s = ['admin', 'monitor', 'viewer', 'legal', 'gm'].includes(r) ? '' : String(body.s || '').slice(0, 120);
+      if (!['admin', 'monitor', 'viewer', 'legal', 'gm'].includes(r) && !s) return json({ error: 'missing_fields' }, 400);
       await env.DB.prepare("UPDATE users SET r=?, s=?, status='active', updated_at=? WHERE u=?").bind(r, s, Date.now(), u).run();
       if (user.email) {
         await sendMail(env, user.email, 'تمت الموافقة على حسابك ✅',
@@ -3066,7 +3069,7 @@ async function handleFetch(request, rawEnv, ctx) {
           targets = (rows.results || []).map(r => r.u);
           if (!targets.length) return json({ error: 'user_not_found' }, 404);
         } else if (target === 'all') {
-          const rows = await env.DB.prepare("SELECT u FROM users WHERE status='active' AND r IN ('sup','manager')").all();
+          const rows = await env.DB.prepare("SELECT u FROM users WHERE status='active' AND r IN ('sup','manager','gm')").all();
           targets = (rows.results || []).map(r => r.u);
         } else {
           const t = await env.DB.prepare("SELECT u FROM users WHERE u=? AND status='active'").bind(target).first();
