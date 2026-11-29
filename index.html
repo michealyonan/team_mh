@@ -7272,7 +7272,7 @@ function riderMapRender(payload){
   const rows=Array.isArray(payload)?payload:payload.riders;if(!Array.isArray(rows))throw new Error('صيغة بيانات الخريطة غير صحيحة');
   const rosterById=new Map((Array.isArray(ALL)?ALL:[]).map(r=>[String(r.id||'').trim().replace(/\.0$/,''),r]));
   const enrichedRows=rows.map(r=>{const roster=rosterById.get(String(r.id||'').trim().replace(/\.0$/,''));return{...r,supervisor:String(r.supervisor||roster&&roster.s||'').trim(),zone:String(r.zone||roster&&roster.z||'').trim()}});
-  const visibleRows=CUR&&CUR.r==='sup'?enrichedRows.filter(r=>nameMatchKey(r.supervisor||'')===nameMatchKey(CUR.s||'')):enrichedRows;
+  const visibleRows=CUR&&CUR.r==='sup'?enrichedRows.filter(r=>nameMatchKey(r.supervisor||'')===nameMatchKey(CUR.s||'')):mgrSc()?enrichedRows.filter(r=>mgrRowOk({z:r.zone,s:r.supervisor})):enrichedRows;
   RIDER_MAP_DATA=visibleRows.filter(r=>Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude)));
   riderMapUpdateFilterOptions();riderMapUpdateStats();riderMapDraw(riderMapFiltered());
   riderMapStatus(`تحديث مباشر · ${RIDER_MAP_DATA.length} مندوب${payload.updated_at?' · آخر سحبة بتوقيت مصر: '+riderMapFormatTimestamp(payload.updated_at):''}`);
@@ -7668,7 +7668,7 @@ function renderChatList(){
   // supervisors and its managers. Options rebuild only when the zone set changes.
   const zf=$('chatZoneFilter');let zv='';
   if(zf){
-    const zones=uniq('z',ALL);
+    const zones=uniq('z',mgrSc()?scope(ALL):ALL);
     if(zf.dataset.n!==String(zones.length)){
       const prevZ=zf.value;zf.dataset.n=String(zones.length);
       zf.innerHTML='<option value="">🗺️ كل المناطق</option>'+zones.map(x=>`<option${x===prevZ?' selected':''}>${esc(x)}</option>`).join('');
