@@ -93,6 +93,7 @@ main{width:100%;max-width:none;margin:auto;padding:12px 18px;display:grid;gap:12
 .multi-filter-menu[hidden]{display:none}
 .multi-filter-options{display:grid;gap:3px;overflow:auto;min-height:0;padding:1px 2px;scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
 .multi-filter-menu .multi-filter-option{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:40px;margin:0;padding:7px 10px;border:1px solid transparent;border-radius:8px;color:var(--tx);cursor:pointer;font-size:13px;line-height:1.4;text-align:start}
+.multi-filter-menu .multi-filter-option[hidden]{display:none!important}
 .multi-filter-option:hover{background:#ffffff0d}
 .multi-filter-menu .multi-filter-option.is-selected{background:#3b82f61a;border-color:#3b82f64d}
 .multi-filter-menu .multi-filter-option input{display:block;width:20px;height:20px;min-height:20px;margin:0;flex:0 0 20px;accent-color:var(--pr)}
@@ -2099,8 +2100,8 @@ function multiFilterRefresh(id){
     row.append(check,text);rows.push(row);
   }
   options.replaceChildren(...rows);
-  const query=search.value.trim().toLocaleLowerCase('ar');
-  if(query)for(const row of rows)row.hidden=!row.textContent.toLocaleLowerCase('ar').includes(query);
+  const query=nameMatchKey(search.value);
+  if(query)for(const row of rows)row.hidden=!nameMatchKey(row.textContent).includes(query);
 }
 function multiFilterClose(id,apply=false){
   const widget=MULTI_FILTER_WIDGETS.get(id);if(!widget)return;
@@ -2154,8 +2155,8 @@ function initializeMultiFilters(){
     };
     cancel.onclick=()=>multiFilterClose(id);apply.onclick=()=>multiFilterClose(id,true);
     search.oninput=()=>{
-      const query=search.value.trim().toLocaleLowerCase('ar');
-      for(const row of options.querySelectorAll('.multi-filter-option'))row.hidden=Boolean(query&&!row.textContent.toLocaleLowerCase('ar').includes(query));
+      const query=nameMatchKey(search.value);
+      for(const row of options.querySelectorAll('.multi-filter-option'))row.hidden=Boolean(query&&!nameMatchKey(row.textContent).includes(query));
     };
     const observer=new MutationObserver(()=>multiFilterRefresh(id));observer.observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['value','disabled']});
     multiFilterRefresh(id);
