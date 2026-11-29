@@ -1670,6 +1670,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
 <div class="sub" style="margin-top:4px">الفترة (من - إلى) بتأثر على "أداء المناديب" بس — المحافظ وانتهاء العقود حالتهم الحالية ومش مرتبطة بتاريخ، والاستقطاعات = آخر شهر قبض فيه استقطاعات (زي جدول الاستقطاعات بالظبط). والحجز = كل مناديب المشرف، شيت لكل يوم (حاجز / غير حاجز + الشيفتات والساعات) لكل الأيام الموجودة في شيت الحجز. بعد المعاينة تقدر تحدد مشرفين معينين بالعلامات ✓ قبل الإرسال.</div>
 <div id="srStatus" class="sub" style="margin:8px 0"></div><div id="srResult" style="max-height:45vh;overflow:auto"></div></div></div>
 <div id="aprModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:76;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:520px;margin:auto"><div class="row"><h3 id="aprTitle" style="margin:0">✅ موافقة على حساب</h3><button class="btn" style="margin-inline-start:auto" onclick="$('aprModal').style.display='none'">✕</button></div><div class="sub" id="aprInfo" style="margin:6px 0"></div><div class="fm" style="grid-template-columns:1fr"><select id="aprR"><option value="legal">شئون قانونية</option><option value="sup">مشرف</option><option value="manager">مدير منطقة</option><option value="gm">مدير عام</option><option value="monitor">مشرف متابعة</option><option value="viewer">مشاهد (عدة مشرفين)</option><option value="admin">أدمن</option></select><select id="aprZ" title="فلتر بالمنطقة"></select><select id="aprS"></select></div><div class="row" style="margin-top:10px"><button class="btn pr" id="aprGo" type="button">✅ موافقة وتفعيل</button></div></div></div>
+<div id="scModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:75;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:560px;margin:auto"><div class="row"><h3 id="scTitle" style="margin:0">🎯 نطاق المدير</h3><button class="btn" style="margin-inline-start:auto" onclick="$('scModal').style.display='none'">✕</button></div><div class="sub" style="margin:6px 0">المدير هيشوف مجموع المناطق والمشرفين المختارين. لو سيبت الاتنين فاضيين يفضل نطاقه زي ما هو.</div><b>📍 المناطق</b><label class="btn" style="display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer;font-weight:400"><input type="checkbox" id="scAllZ" style="width:18px;height:18px"><span>كل المناطق</span></label><input id="scZSearch" type="search" placeholder="🔎 ابحث عن منطقة" style="width:100%;margin:4px 0" oninput="scRender()"><div id="scZList" style="max-height:24vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div><b style="display:block;margin-top:10px">👷 المشرفين</b><input id="scSSearch" type="search" placeholder="🔎 ابحث بالاسم أو الكود" style="width:100%;margin:4px 0" oninput="scRender()"><div id="scSList" style="max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div><div class="row" style="margin-top:10px;align-items:center"><button class="btn pr" id="scSave" type="button">💾 حفظ</button><button class="btn" id="scClear" type="button">مسح الكل</button><span class="sub" id="scCount" style="margin:0"></span></div></div></div>
 <div id="vwModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:75;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:520px;margin:auto"><div class="row"><h3 id="vwTitle" style="margin:0">👁 اختار المشرفين</h3><button class="btn" style="margin-inline-start:auto" onclick="$('vwModal').style.display='none'">✕</button></div><input id="vwSearch" type="search" placeholder="🔎 ابحث باسم المشرف" style="width:100%;margin:8px 0" oninput="vwRender()"><div id="vwList" style="max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div><div class="row" style="margin-top:10px;align-items:center"><button class="btn pr" id="vwSave" type="button">💾 حفظ</button><span class="sub" id="vwCount" style="margin:0"></span></div></div></div>
 <div id="bm" style="display:none;position:fixed;inset:0;background:#000c;z-index:55;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:1100px;margin:auto"><div class="row"><h3 id="bmt" style="margin:0"></h3><button class="btn pr" id="bmx" onclick="exportDrillExcel()">⬇ تصدير Excel</button><button class="btn" style="margin-inline-start:auto" onclick="$('bm').style.display='none'">✕</button></div><div id="bms" class="sub" style="margin:8px 0"></div><div class="tw" style="max-height:65vh"><table style="min-width:0"><thead id="bmh"><tr><th>#</th><th>الكود</th><th>الاسم</th><th>المنطقة</th><th>المشرف</th><th>المركبة</th><th>أيام</th><th>ساعات مخططة</th><th>ساعات فعلية</th><th>طلبات</th><th>الالتزام</th><th>طلب/س</th></tr></thead><tbody id="bmb"></tbody></table></div></div></div>
 <div id="pm" style="display:none;position:fixed;inset:0;background:#000c;z-index:70;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:820px;margin:auto"><div class="row"><h3 style="margin:0">💰 أسعار الباتشات (سعر الطلب بالجنيه) لكل مشرف</h3><button class="btn" style="margin-inline-start:auto" onclick="$('pm').style.display='none'">✕</button></div><div class="row" style="margin:10px 0"><label style="font-weight:700">👷 المشرف</label><select id="psS" style="flex:1;min-width:0"></select></div><div class="tw" style="max-height:60vh"><table style="min-width:0"><thead id="ph"></thead><tbody id="pb"></tbody></table></div><div class="sub" style="margin:10px 0">كل مشرف له أسعاره الخاصة ومفيش أي ارتباط بينه وبين باقي المشرفين. القبض التقريبي = عدد الطلبات × سعر (باتش الطيار + مركبته) حسب مشرف الطيار. الأسعار بتتحفظ على هذا الجهاز؛ علشان تتطبق على كل الأجهزة اضغط "نسخ الكود" واستبدل به سطر <b>PRICES_EMBED</b> في الملف.</div><button class="btn pr" id="ps">💾 حفظ</button> <button class="btn" id="pc">📋 نسخ كود الأسعار</button></div></div>
@@ -2249,13 +2250,14 @@ function liveEligibleRows(now=Date.now()){
   if(!CUR||CUR.r==='admin'||CUR.gm)return eligible;
   if(CUR.r==='monitor')return eligible.filter(({cells})=>!/(قاهر|cairo)/i.test(nameMatchKey(cells[0])));
   if(!['sup','manager'].includes(CUR.r))return[];
-  const owner=nameMatchKey(CUR.s);if(!owner||!ALL.length)return[];
-  const team=CUR.r==='manager'?new Set(ALL.filter(row=>nameMatchKey(row.m)===owner).map(row=>nameMatchKey(row.s)).filter(Boolean)):null;
+  const sc0=mgrSc(),owner=nameMatchKey(CUR.s);if((!owner&&!sc0)||!ALL.length)return[];
+  const team=sc0?mgrSupKeys():CUR.r==='manager'?new Set(ALL.filter(row=>nameMatchKey(row.m)===owner).map(row=>nameMatchKey(row.s)).filter(Boolean)):null;
   if(CUR.r==='manager'&&!team.size)return[];
   const liveIdIndex=LIVE_HEADERS.findIndex(header=>/^(id|riderid|rider id|كودالطيار|كودالمندوب)$/i.test(String(header||'').trim())),rosterById=new Map(ALL.map(row=>[String(row.id||'').trim().replace(/\.0$/,''),row]));
   return eligible.filter(({cells})=>{
     const id=String(cells[liveIdIndex<0?2:liveIdIndex]||'').trim().replace(/\.0$/,''),rider=rosterById.get(id),supervisor=nameMatchKey(rider&&rider.s||cells[16]);
     if(CUR.r==='sup')return supervisor===owner;
+    if(sc0)return rider?mgrRowOk(rider):Boolean(supervisor&&team.has(supervisor));
     if(rider&&rider.m)return nameMatchKey(rider.m)===owner;
     return Boolean(supervisor&&team.has(supervisor));
   });
@@ -2772,7 +2774,7 @@ function supervisorTargetDetails(){
   if(!CUR||!['admin','manager'].includes(CUR.r))return[];
   const team=new Map;
   for(const row of ALL){
-    if(!row.s||(CUR.r==='manager'&&!CUR.gm&&nameMatchKey(row.m)!==nameMatchKey(CUR.s)))continue;
+    if(!row.s||(mgrSc()?!mgrRowOk(row):(CUR.r==='manager'&&!CUR.gm&&nameMatchKey(row.m)!==nameMatchKey(CUR.s))))continue;
     const key=nameMatchKey(row.s);
     if(key&&!team.has(key))team.set(key,String(row.s).trim());
   }
@@ -3312,7 +3314,7 @@ async function zoneCaptureAll(){
   if(!CUR||!['admin','manager'].includes(CUR.r)||ZONE_CAPTURE_BUSY)return;
   const button=$('zoneCaptureAll'),status=$('zoneCaptureStatus'),zones=new Map;
   const managerName=CUR.r==='manager'&&!CUR.gm?nameMatchKey(CUR.s):null;
-  const reportRows=managerName?FR.filter(row=>nameMatchKey(row.m)===managerName):FR;
+  const reportRows=mgrSc()?FR.filter(mgrRowOk):managerName?FR.filter(row=>nameMatchKey(row.m)===managerName):FR;
   status.style.display='block';
   reportRows.forEach(row=>{
     const zone=String(row.z||'').trim();
@@ -3649,7 +3651,12 @@ function setPW(u,p){const b=getPW();if(p==null)delete b[u.toLowerCase()];else b[
 function dlCSV(rows,name){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+Papa.unparse(rows)],{type:'text/csv'}));l.download=name;l.click()}
 function saveU(a){gstat()}
 function gstat(){const e=$('gst');if(e)e.textContent='✅ كل التعديلات بتتحفظ على السيرفر مباشرة وتتطبق على كل الأجهزة فورًا'}
-function scope(rows){if(!CUR||CUR.r==='admin'||CUR.gm)return rows;if(CUR.r==='monitor')return[];const k=CUR.r==='manager'?'m':'s',userName=nameMatchKey(CUR.s);return rows.filter(r=>nameMatchKey(r[k])===userName)}
+// 29 Nov (Micheal): a zone manager can be given several regions and several supervisors (CUR.sc, from
+// /api/auth/my-scope). He then sees the UNION of those regions and supervisors; no selection = old scope.
+function mgrSc(){const c=CUR&&CUR.sc;return(c&&CUR.r==='manager'&&!CUR.gm)?c:null}
+function mgrRowOk(r){const c=mgrSc();if(!c)return true;return c.z.has('*')||c.z.has(r.z)||c.s.has(nameMatchKey(r.s))}
+function mgrSupKeys(){const c=mgrSc();if(!c)return null;const set=new Set(c.s);for(const r of ALL)if(r.s&&(c.z.has('*')||c.z.has(r.z)))set.add(nameMatchKey(r.s));return set}
+function scope(rows){if(!CUR||CUR.r==='admin'||CUR.gm)return rows;if(mgrSc())return rows.filter(mgrRowOk);if(CUR.r==='monitor')return[];const k=CUR.r==='manager'?'m':'s',userName=nameMatchKey(CUR.s);return rows.filter(r=>nameMatchKey(r[k])===userName)}
 
 /* 👁 إخفاء الأقسام عن المشرفين ومديري المناطق (Micheal 25 Nov): كل قسم فيه
    علامة عين للأدمن بس — ضغطة تخفي/تظهر القسم عن كل الأدوار غير الأدمن.
@@ -3708,7 +3715,7 @@ async function toggleTabHidden(tab){
   try{await api('/api/ui/tabs',{method:'POST',body:{hidden:HIDDEN_TABS}})}catch(e){alert('تعذّر حفظ الإخفاء: '+authErr(e));await loadHiddenTabs();applyHiddenTabs()}
 }
 
-const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;updateLiveRoleControls(x);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if(x.r==='sup'&&(!x.has_email||!x.has_phone))showContactGate()}logDashboardOpen(x);
+const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if(x.r==='sup'&&(!x.has_email||!x.has_phone))showContactGate()}logDashboardOpen(x);
   const canViewSupervisorCharts=['admin','manager'].includes(x.r);
   $('supervisorPerformanceCard').style.display=canViewSupervisorCharts?'':'none';
   $('supervisorHoursCard').style.display=canViewSupervisorCharts?'':'none';
@@ -4008,7 +4015,7 @@ function sc(){
 function pwCell(x){const p=getPW()[x.u.toLowerCase()];return p?`<span dir="ltr" style="cursor:pointer" data-p="${esc(p)}" onclick="if(this.dataset.s){this.textContent='••••••';this.dataset.s=''}else{this.textContent=this.dataset.p;this.dataset.s='1'}">••••••</span>`:'<span class="sub" style="margin:0">غير معروفة</span>'}
 function ru(){gstat();const q=($('us').value||'').trim().toLowerCase();
   $('ut').innerHTML=getU().map((x,i)=>({x,i,z:['admin','monitor','gm'].includes(x.r)?[]:zOf(x.r==='manager'?'m':'s',x.s)})).filter(({x,z})=>!q||[x.n,x.u,x.s,ROLE[x.r],x.email,x.phone,...z].join(' ').toLowerCase().includes(q))
-  .map(({x,i,z})=>`<tr><td>${esc(x.n)}${x.status==='suspended'?' <span title="حساب موقوف">🔒</span>':''}${x.status==='pending'?' <span title="مستني موافقة الأدمن">⏳</span>':''}</td><td>${esc(x.u)}</td><td>${ROLE[x.r]}</td><td>${esc(x.r==='monitor'?'كل المحافظات ما عدا القاهرة':x.r==='viewer'?'👁 عدة مشرفين':x.s||'—')}${x.email?`<div class="sub" style="margin:0" dir="ltr">✉️ ${esc(x.email)}${x.phone?' · 📱 '+esc(x.phone):''}${x.channel?' · '+(x.channel==='whatsapp'?'واتساب':'جيميل'):''}</div>`:''}</td><td>${pwCell(x)}</td><td style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="eu(${i})">✏️</button><button class="btn" title="توليد كود تفعيل" onclick="genInvite(${i})">🔑</button><button class="btn" onclick="du(${i})">🗑</button>${x.status==='suspended'?`<button class="btn pr" title="إعادة تفعيل الحساب الموقوف" onclick="reU(${i})">🔓</button>`:''}${x.r==='viewer'?`<button class="btn" title="تحديد المشرفين المسموح مشاهدتهم" onclick="vwA(${i})">👁</button>`:''}${INV_CODES[x.u]?`<button class="btn pr" style="letter-spacing:2px" title="اتولّد واتنسخ — دوس للنسخ" onclick="copyInvite('${x.u}')">${INV_CODES[x.u]}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6">مفيش نتائج</td></tr>';{const H=['الاسم','المستخدم','الدور','مرتبط بـ','كلمة المرور',''];[...$('ut').rows].forEach(r=>[...r.cells].forEach((c,j)=>c.dataset.l=H[j]))}}
+  .map(({x,i,z})=>`<tr><td>${esc(x.n)}${x.status==='suspended'?' <span title="حساب موقوف">🔒</span>':''}${x.status==='pending'?' <span title="مستني موافقة الأدمن">⏳</span>':''}</td><td>${esc(x.u)}</td><td>${ROLE[x.r]}</td><td>${esc(x.r==='monitor'?'كل المحافظات ما عدا القاهرة':x.r==='viewer'?'👁 عدة مشرفين':x.r==='gm'?'🌐 كل المناطق والمشرفين':x.s||'—')}${x.r==='manager'&&scSummary(x)?`<div class="sub" style="margin:0">${scSummary(x)}</div>`:''}${x.email?`<div class="sub" style="margin:0" dir="ltr">✉️ ${esc(x.email)}${x.phone?' · 📱 '+esc(x.phone):''}${x.channel?' · '+(x.channel==='whatsapp'?'واتساب':'جيميل'):''}</div>`:''}</td><td>${pwCell(x)}</td><td style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="eu(${i})">✏️</button><button class="btn" title="توليد كود تفعيل" onclick="genInvite(${i})">🔑</button><button class="btn" onclick="du(${i})">🗑</button>${x.status==='suspended'?`<button class="btn pr" title="إعادة تفعيل الحساب الموقوف" onclick="reU(${i})">🔓</button>`:''}${x.r==='viewer'?`<button class="btn" title="تحديد المشرفين المسموح مشاهدتهم" onclick="vwA(${i})">👁</button>`:''}${x.r==='manager'?`<button class="btn" title="تحديد المناطق والمشرفين اللي يشوفهم" onclick="scA(${i})">🎯</button>`:''}${INV_CODES[x.u]?`<button class="btn pr" style="letter-spacing:2px" title="اتولّد واتنسخ — دوس للنسخ" onclick="copyInvite('${x.u}')">${INV_CODES[x.u]}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6">مفيش نتائج</td></tr>';{const H=['الاسم','المستخدم','الدور','مرتبط بـ','كلمة المرور',''];[...$('ut').rows].forEach(r=>[...r.cells].forEach((c,j)=>c.dataset.l=H[j]))}}
 async function reU(i){if(!CUR||CUR.r!=='admin')return;const a=getU();try{await api('/api/auth/admin/users/reactivate',{method:'POST',body:{u:a[i].u}});await refreshUsers();ru()}catch(e){alert('تعذّرت إعادة التفعيل: '+authErr(e))}}
 async function du(i){if(!CUR||CUR.r!=='admin')return;const a=getU();if(a[i].r==='admin'&&a.filter(x=>x.r==='admin').length<2)return alert('لازم يفضل أدمن واحد على الأقل');if(!confirm('حذف '+a[i].n+'؟'))return;try{await api('/api/auth/admin/users/delete',{method:'POST',body:{u:a[i].u}});setPW(a[i].u,null);if(EDITING_USER===a[i].u.toLowerCase()){EDITING_USER=null;$('na').textContent='➕ إضافة / تحديث'}await refreshUsers();ru()}catch(e){alert('تعذّر الحذف: '+authErr(e))}}
 let REG_ITEMS=[];
@@ -5173,6 +5180,7 @@ function bookingUpdateLiveStateFilter(){
 function bookingRosterInRole(row,maps){
   if(!CUR)return false;
   if(CUR.r==='admin'||CUR.gm)return true;
+  if(mgrSc()){const k=mgrSupKeys();return Boolean(row.sup&&k.has(nameMatchKey(row.sup)))}
   if(CUR.r==='sup'){
     const supervisor=nameMatchKey(CUR.s);
     return Boolean(supervisor&&row.sup&&nameMatchKey(row.sup)===supervisor);
@@ -5737,6 +5745,7 @@ function deductionsReadCache(name){
 function deductionsVisibleRows(){
   if(!deductionsCanAccess())return[];
   if(CUR.r==='admin'||CUR.gm)return DEDUCTIONS_ROWS;
+  if(mgrSc()){const k=mgrSupKeys();return DEDUCTIONS_ROWS.filter(row=>row.supervisor&&k.has(nameMatchKey(row.supervisor)))}
   const owner=nameMatchKey(CUR.s);
   if(!owner)return[];
   if(CUR.r==='sup')return DEDUCTIONS_ROWS.filter(row=>row.supervisor&&nameMatchKey(row.supervisor)===owner);
@@ -5773,7 +5782,7 @@ function deductionsUpdateFilters(){
   const hasReply=DEDUCTIONS_ACTIVE==='رد الاوردرات';
   $('deductionsReplyFilter').style.display=hasReply?'':'none';
   $('deductionsSupervisorFilter').style.display=isSupervisor?'none':'';
-  $('deductionsManager').parentElement.style.display=CUR&&CUR.r==='manager'&&!CUR.gm?'none':'';
+  $('deductionsManager').parentElement.style.display=CUR&&CUR.r==='manager'&&!CUR.gm&&!mgrSc()?'none':'';
   $('deductionsReason').previousElementSibling.textContent=isDeductions?'🧾 سبب الخصم':'🧾 الحالة / النتيجة';
   $('deductionsZone').previousElementSibling.textContent=isDeductions?'📍 الزون':'📍 المنطقة';
   $('deductionsScopeNote').textContent=isSupervisor
@@ -6511,6 +6520,7 @@ function hcReadCache(){
 function hcVisibleRows(){
   if(!hcCanAccess())return[];
   if(CUR.r==='admin'||CUR.gm)return HC_ROWS;
+  if(mgrSc()){const k=mgrSupKeys();return HC_ROWS.filter(row=>k.has(nameMatchKey(row.supervisor)))}
   if(CUR.r==='sup'){
     const supervisor=nameMatchKey(CUR.s);
     if(!supervisor)return[];
@@ -6996,6 +7006,33 @@ async function initViewer(x){
  }catch(e){}
 }
 let VW_U=null,VW_SET=new Set(),VW_ROWS=[];
+let SC_U=null,SC_ALLZ=false,SC_Z=new Set(),SC_S=new Set(),SC_ZR=[],SC_SR=[];
+function scSummary(x){const z=x.regions||[],s=x.sups||[];if(!z.length&&!s.length)return'';return '🎯 '+(z.includes('*')?'كل المناطق':z.length+' منطقة')+' · '+s.length+' مشرف'}
+function scA(i){
+ if(!CUR||CUR.r!=='admin')return;const x=getU()[i];if(!x||x.r!=='manager')return;
+ SC_U=x.u;SC_Z=new Set((x.regions||[]).filter(v=>v!=='*'));SC_ALLZ=(x.regions||[]).includes('*');SC_S=new Set(x.sups||[]);
+ $('scTitle').textContent='🎯 نطاق "'+x.n+'"';$('scZSearch').value='';$('scSSearch').value='';$('scAllZ').checked=SC_ALLZ;
+ $('scModal').style.display='block';scRender();
+}
+function scRender(){
+ const zq=nameMatchKey($('scZSearch').value||''),sq=nameMatchKey($('scSSearch').value||'');
+ SC_ZR=uniq('z',ALL).filter(v=>!zq||nameMatchKey(v).includes(zq));
+ $('scZList').innerHTML=SC_ZR.map((v,i)=>`<label class="btn" style="display:flex;align-items:center;gap:8px;text-align:right;cursor:pointer;font-weight:400${SC_ALLZ?';opacity:.5':''}"><input type="checkbox" ${SC_Z.has(v)||SC_ALLZ?'checked':''} ${SC_ALLZ?'disabled':''} onchange="scToggleZ(${i},this.checked)" style="width:18px;height:18px"><span>${esc(v)}</span></label>`).join('')||'<div class="sub">مفيش مناطق بالاسم ده</div>';
+ const code=new Map();for(const u of getU())if(u.r==='sup'&&u.s)code.set(nameMatchKey(u.s),u.u);
+ const names=new Set(uniq('s',ALL));for(const v of SC_S)names.add(v);
+ SC_SR=[...names].sort((a,b)=>a.localeCompare(b,'ar')).filter(nm=>!sq||nameMatchKey(nm).includes(sq)||String(code.get(nameMatchKey(nm))||'').toLowerCase().includes(sq));
+ $('scSList').innerHTML=SC_SR.map((nm,i)=>`<label class="btn" style="display:flex;align-items:center;gap:8px;text-align:right;cursor:pointer;font-weight:400"><input type="checkbox" ${SC_S.has(nm)?'checked':''} onchange="scToggleS(${i},this.checked)" style="width:18px;height:18px"><span>${esc(nm)}${code.get(nameMatchKey(nm))?' <span class="sub" dir="ltr" style="margin:0">'+esc(code.get(nameMatchKey(nm)))+'</span>':''}</span></label>`).join('')||'<div class="sub">مفيش مشرفين بالاسم ده</div>';
+ scCount();
+}
+function scCount(){$('scCount').textContent=(SC_ALLZ?'كل المناطق':NF(SC_Z.size)+' منطقة')+' · '+NF(SC_S.size)+' مشرف'}
+function scToggleZ(i,on){const v=SC_ZR[i];if(v===undefined)return;if(on)SC_Z.add(v);else SC_Z.delete(v);scCount()}
+function scToggleS(i,on){const v=SC_SR[i];if(v===undefined)return;if(on)SC_S.add(v);else SC_S.delete(v);scCount()}
+$('scAllZ').onchange=()=>{SC_ALLZ=$('scAllZ').checked;scRender()};
+$('scClear').onclick=()=>{SC_Z.clear();SC_S.clear();SC_ALLZ=false;$('scAllZ').checked=false;scRender()};
+$('scSave').onclick=async()=>{
+ if(!SC_U)return;const regions=SC_ALLZ?['*']:[...SC_Z];
+ try{await api('/api/auth/admin/user-scope',{method:'POST',body:{u:SC_U,regions,sups:[...SC_S]}});$('scModal').style.display='none';await refreshUsers();ru();alert('اتحفظ ✅ ('+(SC_ALLZ?'كل المناطق':regions.length+' منطقة')+' · '+SC_S.size+' مشرف)')}catch(e){alert('تعذّر الحفظ: '+authErr(e))}
+};
 async function vwA(i){
  if(!CUR||CUR.r!=='admin')return;const a=getU();
  VW_U=a[i].u;

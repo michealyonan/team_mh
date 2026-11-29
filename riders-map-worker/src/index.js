@@ -326,6 +326,15 @@ async function getTabOrder(env) {
 }
 function tabBlockedFor(hidden, tab, user) { return user && user.r !== 'admin' && hidden.indexOf(tab) >= 0; }
 
+// Per-user scope for a zone manager: several regions and several supervisors (JSON arrays in user_scope).
+// regions may be ['*'] = all regions. No row (or both empty) = the manager keeps today's own-name scope.
+let userScopeReady = false;
+async function ensureUserScope(env) {
+  if (userScopeReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS user_scope(u TEXT PRIMARY KEY, regions TEXT NOT NULL DEFAULT \'[]\', sups TEXT NOT NULL DEFAULT \'[]\', updated_at INTEGER)').run();
+  userScopeReady = true;
+}
+function parseScopeList(v) { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map(x => String(x)).filter(Boolean) : []; } catch (e) { return []; } }
 async function getSessionUser(env, request) {
   const h = request.headers.get('Authorization') || '';
   const m = h.match(/^Bearer\s+([0-9a-f]{64})$/i);
@@ -1463,6 +1472,18 @@ async function handleAuth(request, env, json, url) {
     return json({ photo: (row && row.photo) || '' });
   }
 
+  if (p === '/api/auth/my-scope' && request.method === 'GET') {
+    const user = await getSessionUser(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    // only a zone manager (not a general manager) has a custom scope
+    if (user.r !== 'manager' || user.gm) return json({ regions: [], sups: [] });
+    try {
+      await ensureUserScope(env);
+      const e = await env.DB.prepare('SELECT regions,sups FROM user_scope WHERE u=?').bind(user.u).first();
+      return json({ regions: e ? parseScopeList(e.regions) : [], sups: e ? parseScopeList(e.sups) : [] });
+    } catch (err) { return json({ regions: [], sups: [] }); }
+  }
+
   if (p === '/api/auth/viewer-access' && request.method === 'GET') {
     const user = await getSessionUser(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
@@ -1540,7 +1561,13 @@ async function handleAuth(request, env, json, url) {
 
     if (p === '/api/auth/admin/users' && request.method === 'GET') {
       const rows = await env.DB.prepare('SELECT u,n,r,s,email,phone,channel,status FROM users ORDER BY r, u').all();
-      return json({ users: rows.results || [] });
+      const list = rows.results || [];
+      try {
+        await ensureUserScope(env);
+        const sc = new Map(((await env.DB.prepare('SELECT u,regions,sups FROM user_scope').all()).results || []).map(x => [x.u, x]));
+        for (const x of list) { const e = sc.get(x.u); if (e) { x.regions = parseScopeList(e.regions); x.sups = parseScopeList(e.sups); } }
+      } catch (e) { /* scope is additive: a failure here must not break the users list */ }
+      return json({ users: list });
     }
 
     if (p === '/api/auth/admin/users' && request.method === 'POST') {
@@ -1565,6 +1592,7 @@ async function handleAuth(request, env, json, url) {
           await env.DB.prepare('UPDATE users SET u=?, n=?, r=?, s=?, h=?, updated_at=? WHERE u=?')
             .bind(u, n, r, s, await hp2new(u, String(body.p)), Date.now(), rename).run();
           await env.DB.prepare('UPDATE sessions SET u=? WHERE u=?').bind(u, rename).run();
+          try { await ensureUserScope(env); await env.DB.prepare('UPDATE user_scope SET u=? WHERE u=?').bind(u, rename).run(); } catch (e) {}
           return json({ ok: true });
         }
         if (!existing) return json({ error: 'not_found' }, 404);
@@ -1595,7 +1623,25 @@ async function handleAuth(request, env, json, url) {
       }
       await env.DB.prepare('DELETE FROM users WHERE u=?').bind(u).run();
       await env.DB.prepare('DELETE FROM sessions WHERE u=?').bind(u).run();
+      try { await ensureUserScope(env); await env.DB.prepare('DELETE FROM user_scope WHERE u=?').bind(u).run(); } catch (e) {}
       return json({ ok: true });
+    }
+
+    if (p === '/api/auth/admin/user-scope' && request.method === 'POST') {
+      const u2 = String(body && body.u || '').toLowerCase();
+      if (!u2 || !Array.isArray(body.regions) || !Array.isArray(body.sups)) return json({ error: 'missing_fields' }, 400);
+      const t = await env.DB.prepare('SELECT r FROM users WHERE u=?').bind(u2).first();
+      if (!t) return json({ error: 'not_found' }, 404);
+      if (t.r !== 'manager') return json({ error: 'not_a_zone_manager' }, 400);
+      const clean = (a, max) => [...new Set(a.map(v => String(v).trim().slice(0, 120)).filter(Boolean))].slice(0, max);
+      let regions = clean(body.regions, 200);
+      if (regions.includes('*')) regions = ['*'];
+      const sups = clean(body.sups, 400);
+      await ensureUserScope(env);
+      if (!regions.length && !sups.length) await env.DB.prepare('DELETE FROM user_scope WHERE u=?').bind(u2).run();
+      else await env.DB.prepare('INSERT INTO user_scope(u,regions,sups,updated_at) VALUES(?,?,?,?) ON CONFLICT(u) DO UPDATE SET regions=excluded.regions, sups=excluded.sups, updated_at=excluded.updated_at')
+        .bind(u2, JSON.stringify(regions), JSON.stringify(sups), Date.now()).run();
+      return json({ ok: true, regions: regions.length, sups: sups.length });
     }
 
     if (p === '/api/auth/admin/viewer-access' && request.method === 'POST') {
