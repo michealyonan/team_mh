@@ -2196,14 +2196,22 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       });
     }
     if (types.includes('contracts')) {
-      const list = g.hc.filter(x => x.e && x.st !== 'إقالة').map(x => {
+      const isOut = st => /^[اأإآ]قالة$/.test(String(st || '').trim()); // «إقالة» بأي شكل همزة
+      const monthKey = cairoDay().slice(0, 7);
+      const list = g.hc.filter(x => x.e && !isOut(x.st)).map(x => {
         const left = Math.ceil((Date.parse(x.e + 'T00:00:00Z') - dayMs) / 86400000);
         return { x, left };
       }).sort((a, b) => a.left - b.left);
+      const cHeaders = ['الكود', 'الاسم', 'الحالة', 'نهاية العقد', 'الأيام المتبقية'];
       sheets.push({
         name: REPORT_TYPES.contracts,
-        headers: ['الكود', 'الاسم', 'الحالة', 'نهاية العقد', 'الأيام المتبقية'],
+        headers: cHeaders,
         rows: list.map(({ x, left }) => [x.id, x.n, x.st, x.e, left]),
+      });
+      sheets.push({
+        name: 'عقود تنتهي هذا الشهر',
+        headers: cHeaders,
+        rows: list.filter(({ x }) => x.e.startsWith(monthKey)).map(({ x, left }) => [x.id, x.n, x.st, x.e, left]),
       });
     }
     if (types.includes('deductions') && dedData) {
