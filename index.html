@@ -1305,6 +1305,25 @@ html[data-theme="light"] .kpi .l,html[data-theme="light"] .kpi .s{color:#526a82!
 <div id="bootSplash" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 20%,#1d3c6a 0,#111b30 38%,#0b0f19 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#eaf4ff"><div style="font-size:52px;animation:splashPulse 1.2s ease-in-out infinite">🏍️</div><div style="font-weight:800;font-size:17px">أهلًا بيك</div><div style="font-size:13px;opacity:.75">جاري التحميل…</div></div>
 <style>@keyframes splashPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}@keyframes motoRide{0%,100%{transform:translateX(-4px) rotate(-4deg)}50%{transform:translateX(4px) rotate(4deg)}}</style>
 <script>try{const t=localStorage.getItem('pd_login_theme');const M={ocean:'#013a63',sunset:'#7c2d12',emerald:'#064e3b',royal:'#4c1d95',gold:'#1c1917',sky:'#e0f2fe',white:'#f1f5f9',coral:'#9f1239',desert:'#92400e',mint:'#d1fae5',navy:'#0f172a'};if(t&&M[t]){const sp=document.getElementById('bootSplash');sp.style.background=M[t];if(['sky','white','mint'].includes(t))sp.style.color='#0f172a'}}catch(e){}</script>
+<style id="lgFit">
+/* 30 Nov: no page scroll behind the login, and the login card fits short windows */
+html.lg-open,html.lg-open body{overflow:hidden!important}
+@media(max-height:760px){
+ #lg .lb{gap:5px;padding-block:10px}
+ #lg .lb label{margin:2px 0 1px}
+ #lg .login-logo{width:38px;height:38px;font-size:19px}
+ #lg .login-highlight{padding:3px 4px}
+ #lg .lb input,#lg .lb .btn{min-height:36px}
+}
+@media(max-height:660px){
+ #lg .login-highlights{display:none}
+ #lg .login-brand .sub{display:none}
+}
+@media(max-height:560px){
+ #lg .login-logo{display:none}
+ #lg .login-signature,#lg .login-signature-phone{display:none}
+}
+</style>
 <style>
 .lg-side{display:none}
 @media(min-width:992px){
@@ -3850,6 +3869,7 @@ async function pickLoginTheme(id){
 loadLoginTheme();
 async function boot(){await loadUsers();boot0();loadSupervisorTargets()}
 function hideBootSplash(){const e=$('bootSplash');if(e)e.style.display='none'}
+(function(){const lg=document.getElementById('lg');if(!lg)return;const sync=()=>{try{document.documentElement.classList.toggle('lg-open',getComputedStyle(lg).display!=='none')}catch(e){}};sync();try{new MutationObserver(sync).observe(lg,{attributes:true,attributeFilter:['style','class']})}catch(e){}})();
 setTimeout(hideBootSplash,9000);
 // 26 Nov: old-install update wall (Micheal 18949433) - a blocking screen with the
 // download link, shown before anything else. Old Android app = WebView UA without the
