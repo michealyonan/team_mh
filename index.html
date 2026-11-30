@@ -6459,7 +6459,6 @@ document.addEventListener('click',e=>{
 $('queryPrev').onclick=()=>{if(QUERY_PAGE>0){QUERY_PAGE--;queryRender()}};
 $('queryNext').onclick=()=>{if((QUERY_PAGE+1)*QUERY_PAGE_SIZE<QUERY_FILTERED.length){QUERY_PAGE++;queryRender()}};
 $('queryExport').onclick=queryExport;
-$('queries').addEventListener('click',e=>{if(e.target===$('queries'))queryClose()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('queries').style.display==='flex')queryClose()});
 
 /* ================= هيد كونت ================= */
