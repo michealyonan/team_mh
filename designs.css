@@ -279,3 +279,6 @@ html[data-design][data-dlogin="bare"] #lg{flex-direction:column!important;align-
 html[data-design][data-dlogin="bare"] #lg .lb{width:100%!important;max-width:420px!important;height:auto!important;max-height:none!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
 html[data-design][data-dlogin="center"] #lg{flex-direction:column!important;align-items:center!important;padding:24px!important}
 html[data-design][data-dlogin="center"] #lg .lb{height:auto!important;max-height:none!important}
+
+/* the login overlay must own the whole viewport, top and sides, in every layout */
+html[data-design] #lg{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;z-index:300!important;overflow:auto!important}
