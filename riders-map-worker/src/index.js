@@ -3982,7 +3982,11 @@ async function handleScheduled(event, rawEnv, ctx) {
       jobs.push(runScheduleCron(env).catch(() => {}));
       jobs.push(runStoppedRiderCron(env).catch(() => {}));
     }
-    if (event.cron === '0 7 * * *' && await claimCronSlot(env, 'cron_lock_morning', utcDay())) jobs.push(runMorningSummary(env, false).catch(() => {}));
+    // 30 Nov: Workers Free allows only 5 cron triggers per account, and the daily backup needed a third
+    // one on each of the two workers. The 07:00 UTC morning summary now rides on the every-minute cron
+    // (07:00-07:09 UTC window; claimCronSlot and runMorningSummary both dedupe, so it still runs once a day).
+    const _st = new Date(event.scheduledTime || Date.now());
+    if ((event.cron === '0 7 * * *' || (_st.getUTCHours() === 7 && _st.getUTCMinutes() < 10)) && await claimCronSlot(env, 'cron_lock_morning', utcDay())) jobs.push(runMorningSummary(env, false).catch(() => {}));
     ctx.waitUntil(Promise.all(jobs));
 }
 
