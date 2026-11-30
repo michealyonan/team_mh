@@ -179,3 +179,7 @@ body.design-previewing{padding-bottom:78px}
 .dz-note{display:block;padding:0 9px 8px;font-size:10.5px;color:var(--mut);font-weight:600}
 
 @media(prefers-reduced-motion:reduce){html[data-design] *,html[data-design] *:before,html[data-design] *:after{transition:none!important;animation:none!important}}
+
+/* ---------- light designs: KPI tiles are one neutral surface with the single design accent ---------- */
+html[data-design][data-dmode="light"] .kpi{--c:var(--pr)!important}
+html[data-design][data-dmode="light"] .kpi:after{content:none!important}

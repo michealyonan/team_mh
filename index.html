@@ -1301,8 +1301,7 @@ html[data-theme="light"] .nav-drawer-links .btn:hover{background:#dceefa!importa
 html[data-theme="light"] .kpi .l,html[data-theme="light"] .kpi .s{color:#526a82!important}
 @media(prefers-reduced-motion:reduce){.btn,.chip{transition:none}}
 </style>
-<style id="siteDesignCss">
-/* ==========================================================================
+<style id="siteDesignCss">/* ==========================================================================
    SITE DESIGNS v2 — 15 modern, complete designs
    (layout + navigation + typography + surfaces + density + tables)
    Applied per device via html[data-design]; original design = no attribute.
@@ -1484,6 +1483,9 @@ body.design-previewing{padding-bottom:78px}
 
 @media(prefers-reduced-motion:reduce){html[data-design] *,html[data-design] *:before,html[data-design] *:after{transition:none!important;animation:none!important}}
 
+/* ---------- light designs: KPI tiles are one neutral surface with the single design accent ---------- */
+html[data-design][data-dmode="light"] .kpi{--c:var(--pr)!important}
+html[data-design][data-dmode="light"] .kpi:after{content:none!important}
 </style>
 </head>
 <body>
