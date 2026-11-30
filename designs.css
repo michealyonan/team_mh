@@ -16,7 +16,7 @@ html[data-design] .card{background:var(--card);border:1px solid var(--bd);border
 html[data-design] .card h3{font-size:var(--h3,13.5px);font-weight:800;letter-spacing:0;margin-bottom:8px;color:var(--tx)}
 html[data-design] .kpi{background:var(--kbg,var(--card))!important;background-image:none!important;border:1px solid var(--bd);border-top:var(--kbar,0) solid var(--c,var(--pr));border-radius:var(--krad,var(--rad,14px));box-shadow:var(--kshadow,none);padding:var(--kpad,14px);transition:transform .16s ease,border-color .16s ease,background-color .16s ease}
 html[data-design] .kpi .l{font-size:var(--klfs,11px);color:var(--mut);letter-spacing:0;font-weight:600}
-html[data-design] .kpi .v{font-size:clamp(12px,1.32vw,var(--kvfs,26px));letter-spacing:-.02em;font-weight:700;color:var(--tx);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-design] .kpi .v{font-size:clamp(14px,1.55vw,var(--kvfs,26px));font-weight:700;color:var(--tx);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
 html[data-design] .kpi .s{font-size:var(--ksfs,11px);color:var(--mut)}
 html[data-design] .btn,html[data-design] select,html[data-design] input{background:var(--surface-raised);border-color:var(--bd);color:var(--tx);border-radius:var(--brad,10px);min-height:var(--bmin,38px);font-size:var(--bfs,13px);box-shadow:none;transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .14s ease}
 html[data-design] .btn{font-weight:600;backdrop-filter:none}
