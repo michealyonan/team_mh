@@ -3734,6 +3734,11 @@ function loadTodayLoginAudit(){
   script.src=`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?sheet=${encodeURIComponent('سجل دخول الداشبورد')}&headers=1&tqx=out:json;responseHandler:${callback}&_=${Date.now()}`;
   document.head.appendChild(script);
 }
+// 30 Nov: «اليوم» = من نص الليل بتوقيت القاهرة (مش آخر موقع اتسجل مهما كان قديم)
+function cairoDayStart(now=Date.now()){
+  const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(now),g=t=>+(p.find(x=>x.type===t)||{value:0}).value;
+  return now-((g('hour')*60+g('minute'))*60+g('second'))*1000-(now%1000);
+}
 let SUP_GEO=null,SUP_GEO_NAMES={};
 try{SUP_GEO_NAMES=JSON.parse(localStorage.getItem('supGeoNames')||'{}')||{}}catch(e){SUP_GEO_NAMES={}}
 function supGeoKey(lat,lon){return (+lat).toFixed(3)+','+(+lon).toFixed(3)}
@@ -3755,7 +3760,7 @@ async function loginAuditGeoFetchName(lat,lon){
 async function loadLoginAuditGeo(){
   try{
     const d=await api('/api/geo');SUP_GEO=new Map;
-    for(const g of d.items||[]){const k=String(g.u||'').trim().toLowerCase();if(k&&Number.isFinite(+g.lat)&&Number.isFinite(+g.lon)&&!SUP_GEO.has(k))SUP_GEO.set(k,g)}
+    for(const g of d.items||[]){const k=String(g.u||'').trim().toLowerCase();if(k&&Number.isFinite(+g.lat)&&Number.isFinite(+g.lon)&&+g.ts>=cairoDayStart()&&!SUP_GEO.has(k))SUP_GEO.set(k,g)}
   }catch(e){SUP_GEO=new Map}
   renderLoginAuditRows();
   const cells=[...document.querySelectorAll('#loginAuditBody td[data-geo]')],todo=new Map;
@@ -7333,9 +7338,9 @@ async function toggleSupMap(){
 }
 async function loadSupMapPins(){
  try{
-  const d=await api('/api/geo');const items=d.items||[];
+  const d=await api('/api/geo');const dayStart=cairoDayStart(),items=(d.items||[]).filter(g=>+g.ts>=dayStart);
   for(const m of SUP_MAP_MARKERS)m.remove();SUP_MAP_MARKERS=[];
-  if(!items.length){$('supMapStatus').textContent='لسه مفيش مواقع متسجلة — بتتسجل تلقائياً مع كل تسجيل دخول بعد ما المشرف يوافق على إذن الموقع.';return}
+  if(!items.length){$('supMapStatus').textContent='مفيش مواقع متسجلة النهاردة (من نص الليل) — بتتسجل تلقائياً مع كل تسجيل دخول بعد ما المشرف يوافق على إذن الموقع.';return}
   const pts=[];const groups=[];
   for(const g of items){
    const lon=+g.lon,lat=+g.lat;if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)continue;
