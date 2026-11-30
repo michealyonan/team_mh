@@ -1308,6 +1308,9 @@ html[data-theme="light"] .kpi .l,html[data-theme="light"] .kpi .s{color:#526a82!
 <style id="lgFit">
 /* 30 Nov: no page scroll behind the login, and the login card fits short windows */
 html.lg-open,html.lg-open body{overflow:hidden!important}
+html.lg-open #load{display:none!important}
+html.lg-open body>*:not(#lg):not(#bootSplash):not(script):not(style){visibility:hidden!important}
+html.lg-open body{background:#0b0f19}
 @media(max-height:760px){
  #lg .lb{gap:5px;padding-block:10px}
  #lg .lb label{margin:2px 0 1px}
@@ -1322,6 +1325,20 @@ html.lg-open,html.lg-open body{overflow:hidden!important}
 @media(max-height:560px){
  #lg .login-logo{display:none}
  #lg .login-signature,#lg .login-signature-phone{display:none}
+}
+</style>
+<style id="lgFull">
+@media(max-width:991.98px){
+ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;flex-direction:column;overflow:hidden!important}
+ html #lg .lb{width:100%!important;max-width:none!important;height:100%;min-height:0;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow-y:auto;justify-content:center;align-content:center;padding:clamp(14px,4vh,40px) clamp(18px,8vw,120px) calc(clamp(14px,4vh,40px) + env(safe-area-inset-bottom))}
+ html #lg .lb>*{width:100%;max-width:440px;margin-inline:auto}
+}
+@media(max-width:991.98px) and (min-height:830px){
+ html #lg .lg-side{display:flex;flex:0 0 auto;align-items:center;justify-content:center;padding:calc(26px + env(safe-area-inset-top)) 0 4px;background:transparent!important;position:relative;overflow:hidden}
+ html #lg .lg-visual{width:min(120px,32vw)}
+ html #lg .lg-visual img{width:100%}
+ html #lg .lg-team,html #lg .lg-tag{display:none}
+ html #lg .lb{height:auto;flex:1 1 auto}
 }
 </style>
 <style>
@@ -3976,7 +3993,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('loginAuditGate').style.di
 $('loginAuditRefresh').onclick=loadTodayLoginAudit;
 $('loginAuditScreenshot').onclick=event=>captureLoginAuditTable(event.currentTarget);
 $('loginAuditSearch').addEventListener('input',renderLoginAuditRows);
-$('out').onclick=()=>{try{api('/api/chat/offline',{method:'POST'}).catch(()=>{})}catch(e){}try{api('/api/auth/logout',{method:'POST'}).catch(()=>{})}catch(e){}try{sessionStorage.removeItem('pd_token');sessionStorage.removeItem('pd_sess');localStorage.removeItem('pd_sess');localStorage.removeItem(REMEMBER_LOGIN_KEY)}catch(e){}setTimeout(()=>location.reload(),200)};
+$('out').onclick=()=>{try{api('/api/chat/offline',{method:'POST'}).catch(()=>{})}catch(e){}try{api('/api/auth/logout',{method:'POST'}).catch(()=>{})}catch(e){}try{sessionStorage.removeItem('pd_token');sessionStorage.removeItem('pd_sess');localStorage.removeItem('pd_sess');localStorage.removeItem(REMEMBER_LOGIN_KEY)}catch(e){}try{$('load').style.display='none';$('lg').style.display='flex'}catch(e){}setTimeout(()=>location.reload(),200)};
 $('liveMonitorLogout').onclick=()=>$('out').click();
 /* ---------- خزنة الباسوردات (مشفرة AES-GCM بكلمة سر الأدمن) ---------- */
 const b64=u=>btoa(String.fromCharCode(...u)),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
