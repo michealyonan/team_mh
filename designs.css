@@ -282,3 +282,32 @@ html[data-design][data-dlogin="center"] #lg .lb{height:auto!important;max-height
 
 /* the login overlay must own the whole viewport, top and sides, in every layout */
 html[data-design] #lg{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;z-index:300!important;overflow:auto!important}
+
+/* ==========================================================================
+   v4 — the login speaks the dashboard's language: same surfaces, accent,
+   type scale, radii and brand mark as the product behind it
+   ========================================================================== */
+html[data-design]{--lgrad:var(--rad,14px);--lgcard:var(--card);--lgshadow:var(--shadow,none);--lggap:10px;--lgw:400px}
+html[data-design] #lg{font-family:var(--dfont,Cairo),system-ui,sans-serif}
+html[data-design] #lg .lb{background:var(--card)!important;border:1px solid var(--bd)!important;border-radius:var(--rad,14px)!important;box-shadow:var(--shadow,none)!important;padding:var(--cpad,16px)!important;gap:10px!important}
+html[data-design] #lg .login-brand h2{font-size:var(--h1,17px)!important;font-weight:var(--h1w,800)!important;color:var(--tx)!important;letter-spacing:0!important}
+html[data-design] #lg .login-brand .sub,html[data-design] #lg .sub{font-size:11px!important;color:var(--mut)!important}
+html[data-design] #lg label{font-size:var(--lbfs,11px)!important;color:var(--mut)!important;font-weight:600!important;letter-spacing:0!important}
+html[data-design] #lg input{font-size:var(--bfs,13px)!important;min-height:var(--bmin,38px)!important;border-radius:var(--brad,10px)!important;background:var(--fieldbg,var(--surface-inset))!important;border:1px solid var(--bd)!important;color:var(--tx)!important}
+html[data-design] #lg .btn{font-size:var(--bfs,13px)!important;min-height:var(--bmin,38px)!important;border-radius:var(--brad,10px)!important;font-weight:600!important;box-shadow:none!important}
+html[data-design] #lg .btn.pr{box-shadow:var(--btnshadow,0 6px 16px -10px var(--pr))!important}
+html[data-design] #lg .login-logo{width:42px!important;height:42px!important;border-radius:var(--navrad,10px)!important;background:var(--surface-raised)!important;border:1px solid var(--bd)!important;box-shadow:none!important;color:var(--tx)!important;font-size:20px!important}
+html[data-design] #lg .login-highlight{border-radius:var(--brad,10px)!important;background:var(--surface-inset)!important;border:1px solid var(--bd)!important;font-size:var(--lbfs,11px)!important;color:var(--mut)!important;font-weight:600!important}
+html[data-design] #lg .login-signature,html[data-design] #lg .login-signature-phone{color:var(--pr)!important;font-size:var(--lbfs,11px)!important}
+/* split login: the brand side is the dashboard header, the form side is the page */
+html[data-design][data-dlogin="split"] #lg .lg-side{background:var(--hbg,var(--card))!important;border-inline-end:1px solid var(--bd)}
+html[data-design][data-dlogin="split"] #lg .lb{border-radius:0!important;border:0!important;box-shadow:none!important;background:var(--bg)!important}
+html[data-design][data-dlogin="split"] #lg .lg-team{color:var(--tx)!important;font-weight:var(--h1w,800)!important;letter-spacing:.02em}
+html[data-design][data-dlogin="split"] #lg .lg-tag{color:var(--mut)!important}
+/* the brand block on the stacked layouts uses the header's surface, not a slab of accent */
+html[data-design][data-dlogin="stack"] #lg .login-brand{background:var(--hbg,var(--card))!important;border:1px solid var(--bd)!important;border-radius:var(--rad,14px)!important}
+html[data-design][data-dlogin="stack"] #lg .login-brand h2,html[data-design][data-dlogin="stack"] #lg .login-brand .sub{color:var(--tx)!important}
+html[data-design][data-dlogin="stack"] #lg .login-logo{background:var(--surface-raised)!important;color:var(--tx)!important;border-color:var(--bd)!important}
+html[data-design][data-dlogin="band"] #lg .lb{border-radius:var(--rad,14px)!important}
+html[data-design][data-dlogin="panel"] #lg .lb{border-radius:var(--rad,14px)!important}
+html[data-design][data-dlogin="offset"] #lg .lb{border-radius:var(--rad,14px)!important}
