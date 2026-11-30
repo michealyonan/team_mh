@@ -45,7 +45,7 @@ html[data-design] .nav-drawer-backdrop{background:var(--bdback,rgba(16,24,40,.45
 html[data-design] .card,.html[data-design] .kpi,html[data-design] .btn,html[data-design] .chip{will-change:auto}
 html[data-design] .btn:focus-visible,html[data-design] input:focus-visible,html[data-design] select:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
 /* login page follows the design */
-html[data-design] #lg{background:var(--lgbg,var(--bg))!important}
+html[data-design] #lg{background:var(--lgbg,var(--bg))}
 html[data-design] #lg .lb{background:var(--lgcard,var(--card));border:1px solid var(--bd);border-radius:var(--lgrad,var(--rad,16px));box-shadow:var(--lgshadow,0 24px 60px -28px rgba(16,24,40,.35));padding:22px}
 html[data-design] #lg .login-brand h2,html[data-design] #lg .lb label{color:var(--tx);font-family:var(--dfont,Cairo),sans-serif}
 html[data-design] #lg input{background:var(--surface-inset);border-color:var(--bd);color:var(--tx);border-radius:var(--brad,10px)}

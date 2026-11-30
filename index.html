@@ -1349,7 +1349,7 @@ html[data-design] .nav-drawer-backdrop{background:var(--bdback,rgba(16,24,40,.45
 html[data-design] .card,.html[data-design] .kpi,html[data-design] .btn,html[data-design] .chip{will-change:auto}
 html[data-design] .btn:focus-visible,html[data-design] input:focus-visible,html[data-design] select:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
 /* login page follows the design */
-html[data-design] #lg{background:var(--lgbg,var(--bg))!important}
+html[data-design] #lg{background:var(--lgbg,var(--bg))}
 html[data-design] #lg .lb{background:var(--lgcard,var(--card));border:1px solid var(--bd);border-radius:var(--lgrad,var(--rad,16px));box-shadow:var(--lgshadow,0 24px 60px -28px rgba(16,24,40,.35));padding:22px}
 html[data-design] #lg .login-brand h2,html[data-design] #lg .lb label{color:var(--tx);font-family:var(--dfont,Cairo),sans-serif}
 html[data-design] #lg input{background:var(--surface-inset);border-color:var(--bd);color:var(--tx);border-radius:var(--brad,10px)}
@@ -3941,7 +3941,6 @@ function applyLoginTitle(t,s){
  const p=document.querySelector('#lg .login-brand .sub');if(p&&s)p.textContent=s;
 }
 function applyLoginTheme(id){
- if(document.documentElement.dataset.design)return;
  let st=document.getElementById('lgThemeStyle');if(!st){st=document.createElement('style');st.id='lgThemeStyle';document.head.appendChild(st)}
  const t=LOGIN_THEMES.find(x=>x.id===id);
  if(!t||!t.bg){st.textContent='';const lg0=document.querySelector('#lg .login-logo');if(lg0)lg0.textContent='🏍️';return}
@@ -3988,7 +3987,7 @@ let DESIGN_PREVIEW=null;
 function savedDesign(){try{const d=JSON.parse(localStorage.getItem(DESIGN_KEY)||'null');return d&&d.id?d:null}catch(e){return null}}
 function designSpec(id){return DESIGNS.find(d=>d.id===id)||null}
 function setDesignAttrs(spec){
- const h=document.documentElement;try{const _lt=document.getElementById('lgThemeStyle');if(_lt)_lt.remove()}catch(e){}
+ const h=document.documentElement;
  if(!spec){['design','dmode','dnav','dcard','dkpi','dtable','dbtn','dlogin'].forEach(k=>delete h.dataset[k]);try{const t=localStorage.getItem('pd_theme');if(t==='light')h.dataset.theme='light';else delete h.dataset.theme}catch(e){}return}
  h.dataset.design=spec.id;h.dataset.dmode=spec.mode||'dark';h.dataset.dnav=spec.nav||'drawer';h.dataset.dcard=spec.card||'flat';h.dataset.dkpi=spec.kpi||'top';h.dataset.dtable=spec.table||'line';h.dataset.dbtn=spec.btn||'soft';h.dataset.dlogin=spec.login||'split';
  delete h.dataset.theme;
