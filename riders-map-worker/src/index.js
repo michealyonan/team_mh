@@ -2213,7 +2213,7 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       sheets.push({
         name: 'عقود تنتهي هذا الشهر',
         headers: cHeaders,
-        rows: list.filter(({ x }) => x.e.startsWith(monthKey)).map(({ x, left }) => [x.id, x.n, x.st, x.e, left]),
+        rows: (() => { const up = list.filter(({ x, left }) => x.e.startsWith(monthKey) && left >= 0).map(({ x, left }) => [x.id, x.n, x.st, x.e, left]); return up.length ? up : [['', 'مفيش عقود هتنتهي لحد آخر الشهر', '', '', '']]; })(),
       });
     }
     if (types.includes('deductions') && dedData) {
