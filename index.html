@@ -9,7 +9,7 @@ FORM: RTL operations console, preserving the existing dashboard content, control
 <html lang="ar" dir="rtl">
 <head>
 <script>try{const st=localStorage.getItem('pd_site_theme');if(st)document.documentElement.dataset.stheme=st}catch(e){}</script>
-<script>try{let d=null;const K='pd_site_design';if(!localStorage.getItem('pd_site_design_off')){d=JSON.parse(localStorage.getItem(K)||'null');if(!(d&&d.id)){d=null;try{const x=new XMLHttpRequest();x.open('GET','/api/site-design',false);x.send();if(x.status===200){const j=JSON.parse(x.responseText);if(j&&j.design&&j.design.id){d=j.design;localStorage.setItem(K,JSON.stringify(d))}}}catch(e){}}}if(d&&d.id){const h=document.documentElement;h.dataset.design=d.id;h.dataset.dmode=d.mode||'dark';h.dataset.dnav=d.nav||'drawer';h.dataset.dcard=d.card||'flat';h.dataset.dkpi=d.kpi||'top';h.dataset.dtable=d.table||'line';h.dataset.dbtn=d.btn||'soft';h.dataset.dlogin=d.login||'split';delete h.dataset.theme}}catch(e){}</script>
+<script>try{const d=JSON.parse(localStorage.getItem('pd_site_design')||'null');if(d&&d.id){const h=document.documentElement;h.dataset.design=d.id;h.dataset.dmode=d.mode||'dark';h.dataset.dnav=d.nav||'drawer';h.dataset.dcard=d.card||'flat';h.dataset.dkpi=d.kpi||'top';h.dataset.dtable=d.table||'line';h.dataset.dbtn=d.btn||'soft';h.dataset.dlogin=d.login||'split';delete h.dataset.theme}}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🏍️%3C/text%3E%3C/svg%3E"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a1322"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>داش بورد أداء الطيارين</title>
@@ -1716,9 +1716,9 @@ html[data-design][data-dlogin="offset"] #lg .lb{border-radius:var(--rad,14px)!im
  <div id="themeModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:75;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'">
  <div class="card" style="max-width:940px;margin:auto">
   <div class="row"><h3 style="margin:0">🎨 تصميم الموقع</h3><span id="themeSaved" class="sub" style="color:#4ade80"></span><button class="btn" style="margin-inline-start:auto" onclick="$('themeModal').style.display='none'">✕</button></div>
-  <div class="sub" style="margin-bottom:10px;line-height:1.9">اختار تصميم كامل للموقع كله: الشكل والقوايم والجداول والأزرار وصفحة الدخول — مش ألوان بس. دوس على أي تصميم تشوفه على الموقع فورًا كمعاينة، وتقدر ترجع في أي وقت. المعاينة على جهازك بس. التصميم بيتحفظ لكل الأجهزة (وصفحة الدخول) لما تدوس «حفظ التصميم».</div>
+  <div class="sub" style="margin-bottom:10px;line-height:1.9">اختار تصميم كامل للموقع كله: الشكل والقوايم والجداول والأزرار وصفحة الدخول — مش ألوان بس. دوس على أي تصميم تشوفه على الموقع فورًا كمعاينة، وتقدر ترجع في أي وقت. مفيش أي حاجة بتتحفظ غير لما تدوس «حفظ التصميم».</div>
   <div id="siteDesignGrid" class="dz-grid"></div>
-  <div class="row" style="margin-top:12px"><button type="button" class="btn" onclick="resetDesign()">↩️ الأصلي (على جهازي بس)</button><button type="button" class="btn" onclick="clearSiteDesignForAll()">🗑 شيل التصميم من كل الأجهزة</button><span id="designNow" class="sub"></span></div>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn" onclick="resetDesign()">↩️ رجوع للتصميم الأصلي</button><span id="designNow" class="sub"></span></div>
  </div>
 </div>
 <style>
@@ -4161,28 +4161,15 @@ function previewDesign(id){
 }
 function saveDesign(){
  const s=DESIGN_PREVIEW||savedDesign();if(!s)return;
- const spec={id:s.id,n:s.n,mode:s.mode,nav:s.nav,card:s.card,kpi:s.kpi,table:s.table,btn:s.btn,login:s.login};
- try{localStorage.setItem(DESIGN_KEY,JSON.stringify(spec));localStorage.removeItem('pd_site_design_off')}catch(e){}
- api('/api/site-design',{method:'POST',body:spec}).then(()=>{const sv=$('themeSaved');if(sv){sv.textContent='اتحفظ لكل الأجهزة ✅';setTimeout(()=>{if(sv)sv.textContent=''},3000)}}).catch(e=>alert('اتحفظ على الجهاز ده بس، تعذّر الحفظ للكل: '+authErr(e)));
+ try{localStorage.setItem(DESIGN_KEY,JSON.stringify({id:s.id,n:s.n,mode:s.mode,nav:s.nav,card:s.card,kpi:s.kpi,table:s.table,btn:s.btn,login:s.login}))}catch(e){}
  DESIGN_PREVIEW=null;hideDesignBar();renderDesignGrid();
  const sv=$('themeSaved');if(sv){sv.textContent='اتحفظ ✅';setTimeout(()=>{if(sv)sv.textContent=''},2500)}
 }
 function cancelDesignPreview(){
  DESIGN_PREVIEW=null;hideDesignBar();setDesignAttrs(savedDesign());renderDesignGrid();
 }
-async function clearSiteDesignForAll(){
- if(!confirm('تشيل تصميم الموقع من كل الأجهزة وترجع للأصلي للجميع؟'))return;
- try{await api('/api/site-design',{method:'POST',body:{id:''}})}catch(e){alert('تعذّر: '+authErr(e));return}
- resetDesign();
-}
-async function syncSiteDesign(){
- try{if(localStorage.getItem('pd_site_design_off')||DESIGN_PREVIEW)return;
- const r=await fetch('/api/site-design',{cache:'no-store'});const j=await r.json();const d=j&&j.design;
- if(d&&d.id){const cur=savedDesign();if(!cur||cur.id!==d.id){localStorage.setItem(DESIGN_KEY,JSON.stringify(d));setDesignAttrs(d);renderDesignGrid()}}
- else if(savedDesign()){localStorage.removeItem(DESIGN_KEY);setDesignAttrs(null);renderDesignGrid()}}catch(e){}
-}
 function resetDesign(){
- try{localStorage.removeItem(DESIGN_KEY);localStorage.setItem('pd_site_design_off','1')}catch(e){}
+ try{localStorage.removeItem(DESIGN_KEY)}catch(e){}
  DESIGN_PREVIEW=null;hideDesignBar();setDesignAttrs(null);renderDesignGrid();
  const sv=$('themeSaved');if(sv){sv.textContent='رجعت للأصلي';setTimeout(()=>{if(sv)sv.textContent=''},2500)}
 }
@@ -4194,7 +4181,6 @@ function openThemePicker(){
 }
 function applySavedDesign(){setDesignAttrs(savedDesign())}
 try{applySavedDesign()}catch(e){}
-syncSiteDesign();
 async function saveLoginTitle(){
  const title=$('themeTitleIn').value.trim(),sub=$('themeSubIn').value.trim();
  let theme='night';try{theme=localStorage.getItem('pd_login_theme')||'night'}catch(e){}
