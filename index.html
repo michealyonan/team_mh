@@ -1333,6 +1333,12 @@ html.lg-open body{background:#0b0f19}
 #queries #hiringB,#queries #legalB{display:none!important}
 .card:has(#queryFilters),.card:has(.multi-filter.is-open){position:relative;z-index:30}
 </style>
+<style id="hdrPills">
+header .hdr-pill{position:static!important;inset:auto!important;width:auto!important;max-width:none!important;height:auto!important;min-height:36px!important;margin:0!important;padding:6px 12px!important;z-index:auto!important;box-shadow:none!important;transform:none!important;border-radius:999px!important;font-size:12px!important;font-weight:900;white-space:nowrap;color:#fff!important;cursor:pointer;flex:0 0 auto}
+header #mkFab.hdr-pill{background:linear-gradient(135deg,#6366f1,#2563eb)!important;border:1px solid #818cf8!important}
+header #liveB.hdr-pill{background:linear-gradient(135deg,#dc2626,#991b1b)!important;border:1px solid #fb7185!important}
+@media(max-width:699px){header .hr .hdr-pill{width:100%!important;min-height:40px!important;padding:3px 2px!important;font-size:10px!important;white-space:normal}}
+</style>
 <style id="lgFull">
 html #lg{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;height:auto!important}
 @media(max-width:991.98px){
@@ -2585,7 +2591,7 @@ async function captureLiveTable(button){
     console.error('Live table screenshot failed:',error);status.textContent='تعذّر تصوير الجدول: '+(error&&error.message?error.message:String(error));
   }finally{originalStyles.forEach(({wrapper,maxHeight,overflow})=>{wrapper.style.maxHeight=maxHeight;wrapper.style.overflow=overflow});LIVE_SCREENSHOT_BUSY=false;button.disabled=false}
 }
-document.body.appendChild($('liveB'));$('liveB').classList.add('live-floating');
+(()=>{const nv=$('navMenuToggle'),mk=$('mkFab'),lv=$('liveB');if(nv&&mk&&lv){mk.classList.add('btn','hdr-pill');lv.classList.add('hdr-pill');nv.after(mk,lv)}else{document.body.appendChild(lv);lv.classList.add('live-floating')}})();
 $('liveB').addEventListener('click',openLivePanel);
 $('liveClose').addEventListener('click',closeLivePanel);
 $('liveSupervisorSummaryToggle').addEventListener('click',()=>toggleLiveSummary('supervisor'));
@@ -6933,7 +6939,7 @@ function initAndroidBridge(){
  try{const r=window.TeamMH.consumePendingRider&&window.TeamMH.consumePendingRider();if(r)setTimeout(()=>{try{showR(r)}catch(e){}},1500)}catch(e){}
 }
 window.teamMHRider=function(id){try{showR(id)}catch(e){}};
-function mkSyncFab(){const a=$('mkFab'),b=$('liveB');if(!a||!b)return;const r=b.getBoundingClientRect();if(r.width>0){a.style.width=r.width+'px';a.style.maxWidth=r.width+'px';a.style.height=r.height+'px';a.style.minHeight=r.height+'px';a.style.fontSize='10px';a.style.padding='6px 4px'}}
+function mkSyncFab(){const a=$('mkFab'),b=$('liveB');if(!a||!b)return;if(a.classList.contains('hdr-pill'))return;const r=b.getBoundingClientRect();if(r.width>0){a.style.width=r.width+'px';a.style.maxWidth=r.width+'px';a.style.height=r.height+'px';a.style.minHeight=r.height+'px';a.style.fontSize='10px';a.style.padding='6px 4px'}}
 function mkSetup(x){try{setTimeout(mkSyncFab,0);if(!window._mkResize&&window.ResizeObserver){window._mkResize=new ResizeObserver(mkSyncFab);window._mkResize.observe($('liveB'))}window.addEventListener('resize',mkSyncFab);const ok=(x&&['admin','manager','sup'].includes(x.r))?'':'none';const f=$('mkFab');if(f)f.style.display=ok;const nb=$('mikeNavB');if(nb)nb.style.display=ok}catch(e){}}
 function mkOpen(){const p=$('mkPanel');if(!p)return;if(p.style.display!=='flex')toggleMike()}
 function toggleMike(){const p=$('mkPanel');if(!p)return;const open=p.style.display!=='flex';p.style.display=open?'flex':'none';if(open&&!$('mkMsgs').children.length)mkMsg('أهلًا! أنا مساعد TEAM MH 🤖 اسألني عن أداء المناديب، المتأخرين، الإحصائيات، أو أي يوم معين… وأنا أجاوبك من بيانات اللوحة على طول.','m');if(open)setTimeout(()=>{try{$('mkQ').focus()}catch(e){}},80)}
