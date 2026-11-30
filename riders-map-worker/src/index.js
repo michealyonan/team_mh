@@ -3155,6 +3155,31 @@ async function handleFetch(request, rawEnv, ctx) {
       }
     }
 
+    // 30 Nov: site design chosen by the admin, stored server-side so the login matches on every device.
+    if (url.pathname === '/api/site-design') {
+      await ensureSchema(env);
+      if (request.method === 'GET') {
+        const row = await env.DB.prepare("SELECT v FROM settings WHERE k='site_design'").first();
+        let d = null;
+        try { d = row && row.v ? JSON.parse(row.v) : null; } catch (e) { d = null; }
+        return new Response(JSON.stringify({ design: d && d.id ? d : null }), { status: 200, headers: { ...SEC_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      if (request.method === 'POST') {
+        const user = await getSessionUser(env, request);
+        if (!user || user.r !== 'admin') return json({ error: 'unauthorized' }, 401);
+        const body = await request.json().catch(() => null);
+        const clean = (x) => String(x || '').toLowerCase().replace(/[^a-z-]/g, '').slice(0, 20);
+        const id = clean(body && body.id);
+        if (!id) {
+          await env.DB.prepare("INSERT INTO settings(k,v) VALUES('site_design','') ON CONFLICT(k) DO UPDATE SET v=excluded.v").run();
+          return json({ ok: true, design: null });
+        }
+        const spec = { id, n: String(body.n || '').slice(0, 24), mode: clean(body.mode), nav: clean(body.nav), card: clean(body.card), kpi: clean(body.kpi), table: clean(body.table), btn: clean(body.btn), login: clean(body.login) };
+        await env.DB.prepare("INSERT INTO settings(k,v) VALUES('site_design',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(spec)).run();
+        return json({ ok: true, design: spec });
+      }
+    }
+
     if (url.pathname === '/api/theme') {
       await ensureSchema(env);
       if (request.method === 'GET') {
