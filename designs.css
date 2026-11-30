@@ -270,7 +270,3 @@ html[data-design][data-dlogin="stack"] #lg input{background:var(--card)}
  html[data-design][data-dlogin="band"] #lg::after{inset-block-start:calc(22vh - 22px)}
  html[data-design][data-dlogin="band"] #lg .lb{margin-block-start:8vh}
 }
-
-/* graphite: neutral KPI surface with the single lime accent, like the rest */
-html[data-design="graphite"] .kpi{--c:var(--pr)!important}
-html[data-design="graphite"] .kpi:after{content:none!important}
