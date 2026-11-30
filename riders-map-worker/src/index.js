@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { makeTursoDb } from './turso.js';
+import { runBackup, listBackups, readBackup } from './backup.js';
 
 /* 27 Nov staging (Micheal 24282605): when TURSO_URL + TURSO_AUTH_TOKEN secrets exist,
    ALL database traffic goes to Turso instead of D1 (staging copy only). The Turso adapter
@@ -3341,6 +3342,21 @@ async function handleFetch(request, rawEnv, ctx) {
       } catch (e) { return serverErr(e); }
     }
 
+    // 30 Nov: admin-only list / download of the daily database backups (stored in D1).
+    if (url.pathname === '/api/admin/backups' && request.method === 'GET') {
+      try {
+        const user = await getSessionUser(env, request);
+        if (!user) return json({ error: 'unauthorized' }, 401);
+        if (user.r !== 'admin') return json({ error: 'forbidden' }, 403);
+        const day = String(url.searchParams.get('day') || '');
+        if (!day) return json({ backups: await listBackups(rawEnv.DB) });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: 'bad_day' }, 400);
+        const bytes = await readBackup(rawEnv.DB, day);
+        if (!bytes) return json({ error: 'not_found' }, 404);
+        return new Response(bytes, { headers: { ...cors, ...SEC_HEADERS, 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="team_mh-backup-' + day + '.sql.gz"', 'Cache-Control': 'no-store' } });
+      } catch (e) { return serverErr(e); }
+    }
+
     // 26 Nov (19271108 upgrade 4): admin-only manual trigger for the morning summary (also used to verify it end-to-end).
     if (url.pathname === '/api/assistant/morning-summary' && request.method === 'POST') {
       try {
@@ -3954,6 +3970,13 @@ async function handleScheduled(event, rawEnv, ctx) {
     // 26 Nov cron dedup (Micheal 22473910): same code runs at two addresses (team-mh + riders-map-relay)
     // on ONE D1, so every cron fired twice. Claim the slot first; only the claimer works. 1 write/min total.
     const jobs = [];
+    // 30 Nov: the daily database backup has its own cron, isolated from the every-minute jobs.
+    if (event.cron === '*/5 * * * *') {
+      ctx.waitUntil(runBackup(env.DB, rawEnv.DB,
+        () => claimCronSlot(env, 'cron_lock_backup', Math.floor(Date.now() / 300000)),
+        (k, o) => env.DB.prepare("INSERT INTO status_meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, JSON.stringify(o)).run()).catch(() => {}));
+      return;
+    }
     if (event.cron !== '0 7 * * *' && await claimCronSlot(env, 'cron_lock_min', Math.floor(Date.now() / 60000))) {
       jobs.push(runStatusCron(env).catch(() => {}));
       jobs.push(runScheduleCron(env).catch(() => {}));
