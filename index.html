@@ -1534,9 +1534,9 @@ html[data-design] #lg .lg-side{background:var(--lgside,var(--surface-inset));bor
 html[data-design] #lg .lg-team{color:var(--pr)}
 html[data-design] #lg .lg-tag{color:var(--mut)}
 /* login archetypes that ignore the split frame */
-html[data-design][data-dlogin="band"] #lg,html[data-design][data-dlogin="panel"] #lg,html[data-design][data-dlogin="offset"] #lg,html[data-design][data-dlogin="stack"] #lg{flex-direction:column;align-items:center;justify-content:center;gap:0;padding:24px}
+html[data-design][data-dlogin="band"] #lg,html[data-design][data-dlogin="panel"] #lg,html[data-design][data-dlogin="offset"] #lg,html[data-design][data-dlogin="stack"] #lg{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:24px!important;background:var(--lgbg,var(--bg))!important}
 html[data-design][data-dlogin="band"] #lg .lg-side,html[data-design][data-dlogin="panel"] #lg .lg-side,html[data-design][data-dlogin="offset"] #lg .lg-side,html[data-design][data-dlogin="stack"] #lg .lg-side{display:none!important}
-html[data-design][data-dlogin="band"] #lg .lb,html[data-design][data-dlogin="panel"] #lg .lb,html[data-design][data-dlogin="offset"] #lg .lb,html[data-design][data-dlogin="stack"] #lg .lb{height:auto;max-height:none;width:100%;max-width:var(--lgw,420px);margin:0;overflow:visible}
+html[data-design][data-dlogin="band"] #lg .lb,html[data-design][data-dlogin="panel"] #lg .lb,html[data-design][data-dlogin="offset"] #lg .lb,html[data-design][data-dlogin="stack"] #lg .lb{height:auto!important;max-height:none!important;width:100%!important;max-width:var(--lgw,420px)!important;margin:0!important;border-radius:var(--lgrad,18px)!important;overflow:visible!important}
 /* band: a solid accent band across the top of the page */
 html[data-design][data-dlogin="band"] #lg{background:var(--bg);position:relative;overflow:hidden}
 html[data-design][data-dlogin="band"] #lg::before{content:"";position:absolute;inset-block-start:0;inset-inline:0;height:34vh;background:var(--pr);z-index:0}
@@ -1550,7 +1550,7 @@ html[data-design][data-dlogin="panel"] #lg .lb{border:1px solid var(--bd);border
 html[data-design][data-dlogin="panel"] #lg .login-logo{background:color-mix(in srgb,var(--pr) 14%,transparent);color:var(--pr);border-color:transparent}
 html[data-design][data-dlogin="panel"] #lg .login-highlight{background:transparent}
 /* offset: card pinned to one side over a large accent shape */
-html[data-design][data-dlogin="offset"] #lg{position:relative;overflow:hidden;background:var(--bg);align-items:flex-start;justify-content:center;padding-inline-start:6vw}
+html[data-design][data-dlogin="offset"] #lg{position:relative;overflow:hidden;background:var(--bg);align-items:center!important;justify-content:flex-start!important;padding-inline-start:7vw!important}
 html[data-design][data-dlogin="offset"] #lg::before{content:"";position:absolute;inset-block:0;inset-inline-end:0;width:42%;background:var(--pr);z-index:0;border-start-start-radius:40px;border-end-start-radius:40px}
 html[data-design][data-dlogin="offset"] #lg::after{content:"TEAM MH";position:absolute;inset-inline-end:0;width:42%;bottom:9vh;text-align:center;color:var(--onpr,#fff);font-weight:800;letter-spacing:.14em;font-size:15px;opacity:.9;z-index:0}
 html[data-design][data-dlogin="offset"] #lg .lb{position:relative;z-index:1;background:var(--card);border:1px solid var(--bd);border-radius:var(--lgrad,18px);box-shadow:0 26px 60px -30px rgba(16,24,40,.5);padding:26px}
