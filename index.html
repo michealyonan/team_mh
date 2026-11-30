@@ -1334,11 +1334,11 @@ html.lg-open body{background:#0b0f19}
 .card:has(#queryFilters),.card:has(.multi-filter.is-open){position:relative;z-index:30}
 </style>
 <style id="hdrPills">
-header .hdr-pill{position:static!important;inset:auto!important;width:auto!important;max-width:none!important;height:auto!important;min-height:36px!important;margin:0!important;padding:6px 12px!important;z-index:auto!important;box-shadow:none!important;transform:none!important;border-radius:999px!important;font-size:12px!important;font-weight:900;white-space:nowrap;color:#fff!important;cursor:pointer;flex:0 0 auto}
-header #mkFab.hdr-pill{background:linear-gradient(135deg,#6366f1,#2563eb)!important;border:1px solid #818cf8!important}
-header #liveB.hdr-pill{background:linear-gradient(135deg,#dc2626,#991b1b)!important;border:1px solid #fb7185!important}
-@media(max-width:699px){header .hr .hdr-pill{width:100%!important;min-height:40px!important;padding:3px 2px!important;font-size:10px!important;white-space:normal}}
+header .hdr-pill{position:static!important;inset:auto!important;margin:0!important;z-index:auto!important;transform:none!important;box-sizing:border-box!important;max-width:none!important;color:#fff!important;font-family:inherit;white-space:nowrap;flex:0 0 auto;cursor:pointer}
+header #mkFab.hdr-pill{background:linear-gradient(135deg,#6366f1,#2563eb)!important;border-color:#818cf8!important}
+header #liveB.hdr-pill{background:linear-gradient(135deg,#dc2626,#991b1b)!important;border-color:#fb7185!important}
 </style>
+
 <style id="lgFull">
 html #lg{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;height:auto!important}
 @media(max-width:991.98px){
@@ -2591,7 +2591,7 @@ async function captureLiveTable(button){
     console.error('Live table screenshot failed:',error);status.textContent='تعذّر تصوير الجدول: '+(error&&error.message?error.message:String(error));
   }finally{originalStyles.forEach(({wrapper,maxHeight,overflow})=>{wrapper.style.maxHeight=maxHeight;wrapper.style.overflow=overflow});LIVE_SCREENSHOT_BUSY=false;button.disabled=false}
 }
-(()=>{const nv=$('navMenuToggle'),mk=$('mkFab'),lv=$('liveB');if(nv&&mk&&lv){mk.classList.add('btn','hdr-pill');lv.classList.add('hdr-pill');nv.after(mk,lv)}else{document.body.appendChild(lv);lv.classList.add('live-floating')}})();
+(()=>{const nv=$('navMenuToggle'),mk=$('mkFab'),lv=$('liveB');if(nv&&mk&&lv){mk.classList.add('btn','hdr-pill');lv.classList.add('hdr-pill');nv.after(mk,lv);window.hdrPillSync=()=>{const c=getComputedStyle(nv),w=$('themeToggle')?getComputedStyle($('themeToggle')):c;[mk,lv].forEach(p=>{['height','minHeight','paddingTop','paddingBottom','paddingLeft','paddingRight','borderRadius','fontSize','fontWeight','lineHeight','borderTopWidth','borderStyle','boxShadow'].forEach(k=>p.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),c[k],'important'));p.style.setProperty('width',innerWidth<700?'100%':'auto','important')})};hdrPillSync();addEventListener('resize',hdrPillSync);setTimeout(hdrPillSync,1500)}else{document.body.appendChild(lv);lv.classList.add('live-floating')}})();
 $('liveB').addEventListener('click',openLivePanel);
 $('liveClose').addEventListener('click',closeLivePanel);
 $('liveSupervisorSummaryToggle').addEventListener('click',()=>toggleLiveSummary('supervisor'));
