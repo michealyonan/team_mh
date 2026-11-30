@@ -274,3 +274,8 @@ html[data-design][data-dlogin="stack"] #lg input{background:var(--card)}
 /* graphite: neutral KPI surface with the single lime accent, like the rest */
 html[data-design="graphite"] .kpi{--c:var(--pr)!important}
 html[data-design="graphite"] .kpi:after{content:none!important}
+
+html[data-design][data-dlogin="bare"] #lg{flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:24px!important;background:var(--lgbg,var(--bg))!important}
+html[data-design][data-dlogin="bare"] #lg .lb{width:100%!important;max-width:420px!important;height:auto!important;max-height:none!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
+html[data-design][data-dlogin="center"] #lg{flex-direction:column!important;align-items:center!important;padding:24px!important}
+html[data-design][data-dlogin="center"] #lg .lb{height:auto!important;max-height:none!important}
