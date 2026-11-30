@@ -2015,7 +2015,9 @@ function repSheetXml(headers, rows) {
     if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + Math.round(v * 100) / 100 + '</v></c>';
     return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + repXesc(v == null ? '' : v) + '</t></is></c>';
   };
-  let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  // عرض الأعمدة حسب أطول قيمة (الهيدر والصفوف) عشان مفيش نص يتغطى
+  xml += '<cols>' + headers.map((h, c) => { let m = String(h == null ? '' : h).length; for (let i = 0; i < rows.length; i++) { const v = rows[i][c]; const l = typeof v === 'number' ? String(Math.round(v * 100) / 100).length : String(v == null ? '' : v).length; if (l > m) m = l; } return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + Math.min(60, Math.max(10, m + 4)) + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>';
   xml += '<row r="1">' + headers.map((h, c) => cell(h, 1, c)).join('') + '</row>';
   rows.forEach((row, i) => { xml += '<row r="' + (i + 2) + '">' + row.map((v, c) => cell(v, i + 2, c)).join('') + '</row>'; });
   return xml + '</sheetData></worksheet>';
