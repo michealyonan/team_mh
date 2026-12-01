@@ -1872,7 +1872,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
   <div class="tw" style="max-height:72vh"><table id="zpT" style="min-width:0"><thead id="zpHead"></thead><tbody id="zpBody"></tbody><tfoot id="zpFoot"></tfoot></table></div>
  </div>
 </div></div>
-<div id="zpD" style="display:none;position:fixed;inset:0;z-index:95;background:#000c;align-items:flex-end;justify-content:center" onclick="if(event.target===this)zpDClose()"><div class="card" role="dialog" aria-modal="true" aria-labelledby="zpDT" style="width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;display:grid;grid-template-columns:minmax(0,1fr);overflow-x:hidden;gap:10px"><div class="row" style="margin:0"><h3 id="zpDT" style="margin:0;font-size:16px"></h3><span style="margin-inline-start:auto;display:flex;gap:6px"><button class="btn pr" id="zpDXl" type="button">⬇ تنزيل</button><button class="btn" id="zpDX" type="button">✕ إغلاق</button></span></div><div id="zpDB"></div></div></div>
+<div id="zpD" style="display:none;position:fixed;inset:0;z-index:95;background:#000c;align-items:flex-end;justify-content:center" onclick="if(event.target===this)zpDClose()"><div class="card" role="dialog" aria-modal="true" aria-labelledby="zpDT" style="width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;display:grid;grid-template-columns:minmax(0,1fr);overflow-x:hidden;gap:10px"><div class="row" style="margin:0"><h3 id="zpDT" style="margin:0;font-size:16px"></h3><span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="zpDSc" type="button">📷 سكرين</button><button class="btn pr" id="zpDXl" type="button">⬇ تنزيل</button><button class="btn" id="zpDX" type="button">✕ إغلاق</button></span></div><div id="zpDB"></div></div></div>
 <div id="tgpm" style="display:none;position:fixed;inset:0;z-index:120;background:#000d;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="width:100%;max-width:320px;display:grid;gap:10px"><h3 style="margin:0">🔒 التارجت</h3><span class="sub">اكتب الباسورد عشان تفتح صفحة التارجت</span><div class="pw"><input type="password" id="tgpi" placeholder="الباسورد" autocomplete="off" style="width:100%;min-height:44px"><button type="button" class="eye" id="tgpe2">👁</button></div><div id="tgpe" style="color:#f87171;font-size:12px;min-height:16px"></div><div class="row" style="margin:0"><button class="btn pr" id="tgpok" style="flex:1">فتح</button><button class="btn" id="tgpc" style="flex:1">إلغاء</button></div></div></div>
 <button class="btn pr" id="tgUp" style="display:none;position:fixed;z-index:90;bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-start:16px;width:46px;height:46px;border-radius:50%;font-size:18px">⬆</button>
 <div class="ov" id="as" style="display:none;z-index:85;padding:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch">
@@ -4891,13 +4891,37 @@ function zpDOpen(zone){
   $('zpDT').textContent='🏢 '+zone;
   const rk=x=>x.rank==null?'—':x.rank;
   const av=x=>x.avg==null?'—':(Number.isInteger(x.avg)?NF(x.avg):F1(x.avg));
-  let h='<style>#zpDB th,#zpDB td{padding:8px 4px!important;font-size:12px!important;white-space:nowrap}</style>';
+  let h='<style>#zpDB th,#zpDB td,#zpShot th,#zpShot td{padding:8px 4px!important;font-size:12px!important;white-space:nowrap}</style>';
   h+='<div class="tw" style="max-height:none"><table style="min-width:0"><thead><tr><th>الشهر</th><th>التارجت</th><th>الترتيب</th><th>Average</th><th>Normal Target</th><th>نسبة التحقيق</th><th>عن اللي قبله</th></tr></thead><tbody>'+hist.map((x,i)=>{const pv=hist[i+1];let d='';if(pv&&!x.part&&pv.v){const q=Math.round((x.v-pv.v)/pv.v*100);d=q?`<span class="${q>0?'zpUp':'zpDn'}">${q>0?'▲':'▼'} ${Math.abs(q)}%</span>`:'0%'}let mv='';if(pv&&pv.rank!=null&&x.rank!=null){const dr=pv.rank-x.rank;if(dr)mv=` <span class="${dr>0?'zpUp':'zpDn'}" style="font-size:11px">${dr>0?'⬆':'⬇'}${Math.abs(dr)}</span>`}return `<tr><td>${tgMonthLabel(x.m)}${x.part?' <span class="sub">(حتى '+x.part+')</span>':''}</td><td>${NF(x.v)}</td><td>${rk(x)}${mv}</td><td>${av(x)}</td><td>${x.nt==null?'—':NF(x.nt)}</td><td>${x.ap==null?'—':F1(x.ap)+'%'}</td><td>${d||'—'}</td></tr>`}).join('')+'</tbody></table></div>';
   window.ZP_DET={zone,hist};
   $('zpDB').innerHTML=h;$('zpD').style.display='flex';
 }
 function zpDClose(){$('zpD').style.display='none'}
 $('zpDX').onclick=zpDClose;
+let ZP_SHOT_BUSY=false;
+$('zpDSc').onclick=async e=>{
+  const btn=e.currentTarget,src=document.querySelector('#zpDB .tw'),d=window.ZP_DET;
+  if(ZP_SHOT_BUSY||!src||!d)return;
+  ZP_SHOT_BUSY=true;btn.disabled=true;const old=btn.textContent;btn.textContent='⏳ …';
+  const box=document.createElement('div');
+  try{
+    const capture=await tgLoadScreenshotLibrary();
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const w=Math.max(src.scrollWidth,src.clientWidth);
+    box.id='zpShot';box.dir='rtl';box.style.cssText='position:fixed;left:-20000px;top:0;background:#0b0f19;color:#e8eefc;padding:14px;box-sizing:border-box;width:'+(w+28)+'px;font-family:inherit;z-index:-1';
+    const title=document.createElement('div');title.style.cssText='font-size:18px;font-weight:900;margin-bottom:10px';title.textContent='🏢 '+d.zone;
+    const cl=src.cloneNode(true);cl.style.cssText='max-height:none;overflow:visible;width:'+w+'px';
+    const st=document.createElement('style');st.textContent='#zpShot table{width:100%}';
+    box.append(st,title,cl);document.body.appendChild(box);
+    const canvas=await capture(box,{backgroundColor:'#0b0f19',scale:3,useCORS:true,logging:false,width:box.offsetWidth,height:box.offsetHeight,windowWidth:box.offsetWidth+40});
+    const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('تعذّر إنشاء الصورة.')),'image/png'));
+    const name='تفاصيل_'+String(d.zone).replace(/[\\/:*?"<>|]+/g,' ')+'_'+ds(Date.now())+'.png',file=new File([blob],name,{type:'image/png'});
+    window.ZP_LAST_SHOT={w:canvas.width,h:canvas.height,bytes:blob.size,name};
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'تفاصيل '+d.zone});return}catch(err){if(err&&err.name==='AbortError')return}}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(err){alert('⚠️ '+(err&&err.message?err.message:String(err)))}
+  finally{box.remove();ZP_SHOT_BUSY=false;btn.disabled=false;btn.textContent=old}
+};
 $('zpDXl').onclick=()=>{
   const d=window.ZP_DET;if(!d||!d.hist.length)return alert('لا توجد بيانات للتصدير');
   if(!window.XLSX)return alert('مكتبة Excel غير متاحة حاليًا');
