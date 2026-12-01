@@ -4838,7 +4838,7 @@ function zpDraw(){
   const lab=c=>daily?zpDayLabel(c):tgMonthLabel(c);
   hint.textContent=ZP_OFFICE+' · '+zones.length+' زون · إجمالي التارجت لكل '+(daily?'يوم':'شهر')+'، والنسبة مقارنة بال'+(daily?'يوم':'شهر')+' اللي قبله.'+(monthSel?' عرض الشهر كله يوم بيوم.':'')+(!daily&&cols.some(c=>part[c])?' الشهر الأخير لسه ما اكتملش فمفيش مقارنة له.':'');
   head.innerHTML='<tr><th>الزون</th>'+cols.map(c=>`<th>${lab(c)}${daily?`<div class="sub" style="font-size:10px">${new Date(+c).toLocaleDateString('ar-EG',{weekday:'short'})}</div>`:(part[c]?`<div class="sub" style="font-size:10px">حتى ${part[c]}</div>`:'')}</th>`).join('')+'</tr>';
-  body.innerHTML=zones.map(z=>`<tr class="zpRow" data-z="${esc(z)}" tabindex="0" style="cursor:pointer"><td><b>${esc(z)}</b></td>`+cols.map((c,i)=>{const v=zs[z][c],pv=allCols[i+1]!=null?zs[z][allCols[i+1]]:null;return `<td>${v==null?'—':NF(v)}${v==null?'':delta(v,pv,c)}</td>`}).join('')+'</tr>').join('');
+  body.innerHTML=zones.map(z=>`<tr class="zpRow" data-z="${esc(z)}" tabindex="0" style="cursor:pointer"><td><b style="text-decoration:underline dotted;text-underline-offset:3px">${esc(z)}</b> <span class="sub" style="font-size:11px">›</span></td>`+cols.map((c,i)=>{const v=zs[z][c],pv=allCols[i+1]!=null?zs[z][allCols[i+1]]:null;return `<td>${v==null?'—':NF(v)}${v==null?'':delta(v,pv,c)}</td>`}).join('')+'</tr>').join('');
   foot.innerHTML='<tr><td>الإجمالي</td>'+cols.map((c,i)=>`<td>${NF(tot[c])}${delta(tot[c],allCols[i+1]!=null?tot[allCols[i+1]]:null,c)}</td>`).join('')+'</tr>';
   window.ZP_EXPORT={daily,cols,zones,zs,tot,part,lab};
 }
