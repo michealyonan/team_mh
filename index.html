@@ -2493,7 +2493,7 @@ function renderLive(){
   $('liveSupervisor').parentElement.style.display=supervisorView?'none':'';
   $('liveClear').style.display=supervisorView?'none':'';
   if(supervisorView){if(filterValues('liveGovernorate').length)setFilterValues('liveGovernorate',[]);if(filterValues('liveSupervisor').length)setFilterValues('liveSupervisor',[])}
-  button.style.display=CUR&&['admin','manager','sup','monitor'].includes(CUR.r)?'':'none';button.setAttribute('aria-label',`Live: ${NF(active.length)} مندوب نشط`);
+  button.style.display=CUR&&['admin','manager','sup','monitor'].includes(CUR.r)&&!(CUR.r!=='admin'&&typeof HIDDEN_TABS!=='undefined'&&HIDDEN_TABS.includes('live'))?'':'none';button.setAttribute('aria-label',`Live: ${NF(active.length)} مندوب نشط`);
   liveUpdateFilterOptions(active);
   const visible=liveFilteredRows(active);
   if($('liveSummary').style.display!=='none')renderLiveSummary(visible);
