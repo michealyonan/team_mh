@@ -1780,7 +1780,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
 <div id="pm" style="display:none;position:fixed;inset:0;background:#000c;z-index:70;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:820px;margin:auto"><div class="row"><h3 style="margin:0">💰 أسعار الباتشات (سعر الطلب بالجنيه) لكل مشرف</h3><button class="btn" style="margin-inline-start:auto" onclick="$('pm').style.display='none'">✕</button></div><div class="row" style="margin:10px 0"><label style="font-weight:700">👷 المشرف</label><select id="psS" style="flex:1;min-width:0"></select></div><div class="tw" style="max-height:60vh"><table style="min-width:0"><thead id="ph"></thead><tbody id="pb"></tbody></table></div><div class="sub" style="margin:10px 0">كل مشرف له أسعاره الخاصة ومفيش أي ارتباط بينه وبين باقي المشرفين. القبض التقريبي = عدد الطلبات × سعر (باتش الطيار + مركبته) حسب مشرف الطيار. الأسعار بتتحفظ على هذا الجهاز؛ علشان تتطبق على كل الأجهزة اضغط "نسخ الكود" واستبدل به سطر <b>PRICES_EMBED</b> في الملف.</div><button class="btn pr" id="ps">💾 حفظ</button> <button class="btn" id="pc">📋 نسخ كود الأسعار</button></div></div>
 <div class="ov" id="tg" style="display:none;z-index:80;padding:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch">
 <div id="tgW" style="width:100%;max-width:1500px;margin:0 auto;padding:0 12px 80px;display:grid;gap:12px">
- <div class="row" style="margin:0;position:sticky;top:0;z-index:5;background:rgba(11,15,25,.96);backdrop-filter:blur(8px);padding:10px 0;border-bottom:1px solid var(--bd)"><h2 style="font-size:17px;font-weight:900">🎯 التارجت</h2><span class="sub" id="tgN"></span><button class="chip" onclick="tgGo('tgS1')">📈 الرسومات</button><button class="chip" onclick="tgGo('tgS2')">📋 الجدول</button><span style="margin-inline-start:auto;display:flex;gap:6px"><button class="btn pr" id="tgRf">🔄 تحديث</button><button class="btn" id="tgC">✕ إغلاق</button></span></div>
+ <div class="row" style="margin:0;position:sticky;top:0;z-index:5;background:rgba(11,15,25,.96);backdrop-filter:blur(8px);padding:10px 0;border-bottom:1px solid var(--bd)"><h2 style="font-size:17px;font-weight:900">🎯 التارجت</h2><span class="sub" id="tgN"></span><button class="chip" onclick="tgGo('tgS1')">📈 الرسومات</button><button class="chip" onclick="tgGo('tgS2')">📋 الجدول</button><button class="chip" onclick="tgGo('tgZm')">🏢 أداء المكتب</button><span style="margin-inline-start:auto;display:flex;gap:6px"><button class="btn pr" id="tgRf">🔄 تحديث</button><button class="btn" id="tgC">✕ إغلاق</button></span></div>
  <div id="tgM" style="padding:10px;border-radius:10px;background:#f59e0b22;color:#fbbf24;font-size:13px;display:none"></div>
  <div class="card">
   <div class="chips" id="tgChips"></div>
@@ -1806,6 +1806,12 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div><h4 style="margin:0 0 6px">📉 أكبر تراجع في التارجت</h4><div class="tw" style="max-height:320px"><table style="min-width:520px"><thead id="tgMovementDownHead"></thead><tbody id="tgMovementDown"></tbody></table></div></div>
   </div>
  </div>
+  <div class="card" id="tgZm">
+   <style>#tgZmT td:first-child,#tgZmT th:first-child{position:sticky;inset-inline-start:0;z-index:2;background:var(--card);white-space:nowrap}#tgZmT thead th:first-child{background:#1a2b42;z-index:3}#tgZmT td,#tgZmT th{white-space:nowrap;text-align:center}#tgZmT td:first-child,#tgZmT th:first-child{text-align:start}#tgZmT tfoot td{font-weight:900;border-top:2px solid var(--bd);background:var(--card)}.tgZmUp{color:var(--ok)}.tgZmDn{color:var(--bad)}</style>
+   <div class="row" style="margin-bottom:6px"><h3 style="margin:0">🏢 أداء المكتب شهر بشهر (لكل زون)</h3><select id="tgZmN" aria-label="عدد الشهور" style="max-width:120px"><option value="3">آخر 3 شهور</option><option value="6" selected>آخر 6 شهور</option><option value="9">آخر 9 شهور</option><option value="12">آخر 12 شهر</option></select><button class="btn" id="tgZmX" style="margin-inline-start:auto">⬇ Excel</button></div>
+   <div class="sub" id="tgZmH" style="margin-bottom:8px"></div>
+   <div class="tw" style="max-height:70vh"><table id="tgZmT" style="min-width:0"><thead id="tgZmHead"></thead><tbody id="tgZmBody"></tbody><tfoot id="tgZmFoot"></tfoot></table></div>
+  </div>
   <div class="card" id="tgMc" style="display:none">
    <div>
     <div class="row" style="margin-bottom:8px"><h3 style="margin:0">⚖️ المقارنة</h3><button class="chip on" id="tgDateMode">📅 مقارنة التواريخ</button><button class="chip" id="tgMonthMode">📊 مقارنة الشهور</button></div>
@@ -4799,6 +4805,44 @@ function tgOfficeMonthExportTable(){
   XLSX.writeFile(wb,'إجمالي_تارجت_المكاتب_'+ds(Date.now())+'.xlsx');
 }
 $('tgOfficeTableExport').onclick=tgOfficeMonthExportTable;
+
+/* --- أداء مكتب واحد: التارجت لكل زون شهر بشهر (يتبع فلتر المكتب) --- */
+function tgZmDraw(){
+  const hint=$('tgZmH');if(!hint)return;
+  const head=$('tgZmHead'),body=$('tgZmBody'),foot=$('tgZmFoot');
+  window.TG_ZM_EXPORT=null;head.innerHTML=body.innerHTML=foot.innerHTML='';
+  if(!TGR.length){hint.textContent='⏳ البيانات لسه بتتحمل…';return}
+  const office=$('tgo').value;
+  if(!office){hint.textContent='اختار مكتب من فلتر «المكتب (3PL)» فوق، وهتظهر زونات المكتب شهر بشهر.';return}
+  const zsel=$('tgz').value,grp=$('tgGroup').value;
+  const rows=TGR.filter(r=>r.o===office&&tgGroupHasZone(grp,r.z)&&(!zsel||tgZoneNorm(r.z)===tgZoneNorm(zsel)));
+  const lastD={};for(const r of rows){const m=tgMonthKey(r.d);if(!lastD[m]||r.d>lastD[m])lastD[m]=r.d}
+  const months=Object.keys(lastD).sort().reverse().slice(0,+$('tgZmN').value||6);
+  if(!months.length){hint.textContent='لا توجد بيانات تارجت للمكتب ده.';return}
+  const part={};for(const m of months){const [y,mo]=m.split('-').map(Number),dd=new Date(lastD[m]).getDate();part[m]=dd<new Date(y,mo,0).getDate()?dd:0}
+  const set=new Set(months),zs={};
+  for(const r of rows){const m=tgMonthKey(r.d);if(!set.has(m))continue;const z=String(r.z||'').trim()||'—';(zs[z]||(zs[z]={}))[m]=(zs[z][m]||0)+(+r.t||0)}
+  const zones=Object.keys(zs).sort((a,b)=>(zs[b][months[0]]||0)-(zs[a][months[0]]||0)||a.localeCompare(b,'en'));
+  const tot={};for(const m of months)tot[m]=zones.reduce((a,z)=>a+(zs[z][m]||0),0);
+  const delta=(cur,prev,m)=>{if(part[m]||!prev||cur==null)return '';const d=(cur-prev)/prev*100;if(!isFinite(d))return '';const rd=Math.round(d);if(!rd)return '<div class="sub" style="font-size:11px">0%</div>';const up=rd>0;return `<div class="${up?'tgZmUp':'tgZmDn'}" style="font-size:11px">${up?'▲':'▼'} ${Math.abs(rd)}%</div>`};
+  hint.textContent=office+' · '+zones.length+' زون · إجمالي التارجت لكل شهر، والنسبة مقارنة بالشهر اللي قبله.'+(months.some(m=>part[m])?' الشهر الأخير ناقص (لسه ما اكتملش) فمفيش مقارنة له.':'');
+  head.innerHTML='<tr><th>الزون</th>'+months.map(m=>`<th>${tgMonthLabel(m)}${part[m]?`<div class="sub" style="font-size:10px">حتى ${part[m]}</div>`:''}</th>`).join('')+'</tr>';
+  body.innerHTML=zones.map(z=>`<tr><td><b>${esc(z)}</b></td>`+months.map((m,i)=>{const v=zs[z][m];const prevM=months[i+1],pv=prevM?zs[z][prevM]:null;return `<td>${v==null?'—':NF(v)}${v==null?'':delta(v,pv,m)}</td>`}).join('')+'</tr>').join('');
+  foot.innerHTML='<tr><td>الإجمالي</td>'+months.map((m,i)=>`<td>${NF(tot[m])}${delta(tot[m],months[i+1]?tot[months[i+1]]:null,m)}</td>`).join('')+'</tr>';
+  window.TG_ZM_EXPORT={office,months,zones,zs,tot,part};
+}
+function tgZmExport(){
+  const d=window.TG_ZM_EXPORT;if(!d)return alert('اختار مكتب فيه بيانات أولًا');
+  if(!window.XLSX)return alert('مكتبة Excel غير متاحة حاليًا');
+  const lab=m=>tgMonthLabel(m)+(d.part[m]?' (حتى '+d.part[m]+')':'');
+  const sheetRows=d.zones.map(z=>{const row={'الزون':z};d.months.forEach(m=>{row[lab(m)]=d.zs[z][m]==null?'':d.zs[z][m]});return row});
+  const total={'الزون':'الإجمالي'};d.months.forEach(m=>{total[lab(m)]=d.tot[m]});sheetRows.push(total);
+  const ws=XLSX.utils.json_to_sheet(sheetRows);ws['!views']=[{RTL:true}];ws['!cols']=[{wch:26},...d.months.map(()=>({wch:16}))];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'أداء المكتب');
+  XLSX.writeFile(wb,'أداء_المكتب_شهري_'+d.office.replace(/[\\/:*?"<>|]/g,'_')+'_'+ds(Date.now())+'.xlsx');
+}
+$('tgZmN').onchange=tgZmDraw;$('tgZmX').onclick=tgZmExport;
+{const _tgApplyZm=tgApply;tgApply=function(){const r=_tgApplyZm.apply(this,arguments);try{tgZmDraw()}catch(e){console.error(e)}return r}}
 function tgMonthSetMode(monthly){
   $('tgDatePanel').style.display=monthly?'none':'';
   $('tgMonthPanel').style.display=monthly?'':'none';
