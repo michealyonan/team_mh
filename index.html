@@ -4817,6 +4817,11 @@ $('tgOfficeTableExport').onclick=tgOfficeMonthExportTable;
 const ZP_OFFICE='Team mh for Delivery',ZP_ROLES=['admin','manager'];
 let ZP_MODE='m',ZP_LOADING=false;
 const zpAllowed=()=>!!CUR&&ZP_ROLES.includes(CUR.r);
+// 1 Dec (Micheal): an area manager sees only his own zones here; admin and gm see all. Zones come from the same
+// mapping the rest of the site uses: CUR.sc (zones and supervisors given to the manager) or, with none, the zones of
+// the riders whose manager column is his name. No zones found = nothing shown (never the whole office).
+function zpZoneSet(){if(!CUR||CUR.r==='admin'||CUR.gm||CUR.r!=='manager')return null;const c=CUR.sc,set=new Set(),me=nameMatchKey(CUR.s);if(c&&c.z&&c.z.has('*'))return null;if(c){for(const z of c.z)set.add(tgZoneNorm(z));for(const r of ALL)if(r.z&&c.s&&c.s.has(nameMatchKey(r.s)))set.add(tgZoneNorm(r.z))}else if(me){for(const r of ALL)if(r.z&&nameMatchKey(r.m)===me)set.add(tgZoneNorm(r.z))}return set}
+function zpZoneOk(z){const set=zpZoneSet();return !set||set.has(tgZoneNorm(z))}
 const zpDayLabel=t=>{const d=new Date(+t);return d.getDate()+'/'+(d.getMonth()+1)};
 function zpFillN(){const keep=$('zpN').value;let o;if(ZP_MODE==='m')o=[[3,'آخر 3 شهور'],[6,'آخر 6 شهور'],[9,'آخر 9 شهور'],[12,'آخر 12 شهر']];else{o=[[7,'آخر 7 أيام'],[14,'آخر 14 يوم'],[30,'آخر 30 يوم']];const want=ZP_OFFICE.toLowerCase(),ms=[...new Set(TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want).map(r=>tgMonthKey(r.d)))].sort().reverse();for(const m of ms)o.push(['M:'+m,'📅 '+tgMonthLabel(m)+' (الشهر كله)'])}const def=ZP_MODE==='m'?'6':'14';const vals=o.map(x=>String(x[0]));const sel=vals.includes(keep)&&$('zpN').dataset.mode===ZP_MODE?keep:def;$('zpN').dataset.mode=ZP_MODE;$('zpN').innerHTML=o.map(([v,t])=>`<option value="${v}"${String(v)===sel?' selected':''}>${t}</option>`).join('')}
 function zpDraw(){
@@ -4824,8 +4829,8 @@ function zpDraw(){
   window.ZP_EXPORT=null;head.innerHTML=body.innerHTML=foot.innerHTML='';
   if(!zpAllowed()){hint.textContent='';return}
   if(!TGR.length){hint.textContent=ZP_LOADING?'⏳ جارٍ تحميل البيانات…':'لا توجد بيانات.';return}
-  const want=ZP_OFFICE.toLowerCase(),rows=TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want);
-  if(!rows.length){hint.textContent='لا توجد بيانات تارجت للمكتب ده.';return}
+  const want=ZP_OFFICE.toLowerCase(),rows=TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want&&zpZoneOk(r.z));
+  if(!rows.length){const zs0=zpZoneSet();hint.textContent=zs0&&!zs0.size&&!ALL.length?'⏳ جارٍ تحميل بيانات حسابك…':zs0&&!zs0.size?'مفيش زونات مربوطة بحسابك، كلّم الأدمن.':zs0?'لا توجد بيانات تارجت لزوناتك.':'لا توجد بيانات تارجت للمكتب ده.';return}
   const nv=String($('zpN').value||''),monthSel=ZP_MODE==='d'&&nv.startsWith('M:')?nv.slice(2):'',n=monthSel?400:(+nv||(ZP_MODE==='m'?6:14)),daily=ZP_MODE==='d',key=daily?(r=>r.d):(r=>tgMonthKey(r.d));
   const last={};for(const r of rows){const k=key(r);if(!last[k]||r.d>last[k])last[k]=r.d}
   let cols=Object.keys(last).sort((a,b)=>daily?b-a:b.localeCompare(a));let extra=null;if(monthSel){const idx=cols.findIndex(c=>tgMonthKey(+c)===monthSel);const mine=cols.filter(c=>tgMonthKey(+c)===monthSel);const lastIdx=idx+mine.length;extra=cols[lastIdx]!=null?cols[lastIdx]:null;cols=mine}else cols=cols.slice(0,n);const allCols=extra!=null?[...cols,extra]:cols;
@@ -4876,7 +4881,7 @@ function zpExport(){
 }
 
 function zpDOpen(zone){
-  const want=ZP_OFFICE.toLowerCase(),rows=TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want&&(String(r.z||'').trim()||'—')===zone);
+  const want=ZP_OFFICE.toLowerCase(),rows=TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want&&zpZoneOk(r.z)&&(String(r.z||'').trim()||'—')===zone);
   const tot={},lastRow={},officeTot={};
   for(const r of rows){const m=tgMonthKey(r.d);tot[m]=(tot[m]||0)+(+r.t||0);if(!lastRow[m]||r.d>lastRow[m].d)lastRow[m]=r}
   for(const r of TGR){if(String(r.o||'').trim().toLowerCase()!==want)continue;const m=tgMonthKey(r.d);officeTot[m]=(officeTot[m]||0)+(+r.t||0)}
