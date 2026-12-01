@@ -3352,6 +3352,30 @@ async function handleFetch(request, rawEnv, ctx) {
       } catch (e) { return serverErr(e); }
     }
 
+    // 1 Dec: admin-only "take a backup now" button in the control panel. Same job as the daily backup,
+    // stored under its own key (YYYY-MM-DDTHHMM) so it never disturbs the 03:00 one. The work runs in the
+    // background (waitUntil); the page re-posts the same key about every 25s until the list shows it done.
+    if (url.pathname === '/api/admin/backup_now' && request.method === 'POST') {
+      try {
+        const user = await getSessionUser(env, request);
+        if (!user) return json({ error: 'unauthorized' }, 401);
+        if (user.r !== 'admin') return json({ error: 'forbidden' }, 403);
+        let b = {}; try { b = await request.json(); } catch {}
+        let key = String((b && b.key) || '');
+        const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(':', '');
+        if (key && !/^\d{4}-\d{2}-\d{2}T\d{4}$/.test(key)) return json({ error: 'bad_key' }, 400);
+        if (!key) {
+          const recent = (await listBackups(rawEnv.DB)).find(r => String(r.day).length > 10 && Date.now() - Number(r.started || 0) < 5 * 60000);
+          if (recent) return json({ ok: true, key: recent.day, status: recent.status, already: true });
+          key = cairoDay() + 'T' + hm;
+        }
+        ctx.waitUntil(runBackup(env.DB, rawEnv.DB,
+          () => claimCronSlot(env, 'cron_lock_backup_manual', Math.floor(Date.now() / 20000)),
+          (k, o) => env.DB.prepare("INSERT INTO status_meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, JSON.stringify(o)).run(), key).catch(() => {}));
+        return json({ ok: true, key, started: true });
+      } catch (e) { return serverErr(e); }
+    }
+
     // 30 Nov: admin-only list / download of the daily database backups (stored in D1).
     if (url.pathname === '/api/admin/backups' && request.method === 'GET') {
       try {
@@ -3360,7 +3384,7 @@ async function handleFetch(request, rawEnv, ctx) {
         if (user.r !== 'admin') return json({ error: 'forbidden' }, 403);
         const day = String(url.searchParams.get('day') || '');
         if (!day) return json({ backups: await listBackups(rawEnv.DB) });
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: 'bad_day' }, 400);
+        if (!/^\d{4}-\d{2}-\d{2}(T\d{4})?$/.test(day)) return json({ error: 'bad_day' }, 400);
         const bytes = await readBackup(rawEnv.DB, day);
         if (!bytes) return json({ error: 'not_found' }, 404);
         return new Response(bytes, { headers: { ...cors, ...SEC_HEADERS, 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="team_mh-backup-' + day + '.sql.gz"', 'Cache-Control': 'no-store' } });

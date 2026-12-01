@@ -53,16 +53,16 @@ async function putPart(d1, day, seq, text) {
 
 /* src: the live database (Turso adapter or D1), d1: the D1 binding that stores backups,
    claim(slot): async fn returning true for exactly one caller, note(k, obj): async fn to log status. */
-export async function runBackup(src, d1, claim, note) {
+export async function runBackup(src, d1, claim, note, forceDay) {
   if (!src || !d1 || !d1.prepare) return { skipped: 'no_db' };
-  const day = cairoDay();
-  if (__bkDoneDay === day) return { skipped: 'done_today' };
+  const day = forceDay || cairoDay(); // forceDay = manual backup run (admin button), kept apart from the daily one
+  if (!forceDay && __bkDoneDay === day) return { skipped: 'done_today' };
   await ensureTables(d1);
   let run = await d1.prepare('SELECT * FROM backup_runs WHERE day=?').bind(day).first();
-  if (run && run.status === 'done') { __bkDoneDay = day; return { skipped: 'done_today' }; }
+  if (run && run.status === 'done') { if (!forceDay) __bkDoneDay = day; return { skipped: 'done_today' }; }
   if (!run) {
-    const any = await d1.prepare("SELECT day FROM backup_runs WHERE status='done' LIMIT 1").first();
-    if (any && cairoHour() < 3) return { skipped: 'waiting_for_3am' };
+    const any = await d1.prepare("SELECT day FROM backup_runs WHERE status='done' AND length(day)=10 LIMIT 1").first();
+    if (!forceDay && any && cairoHour() < 3) return { skipped: 'waiting_for_3am' };
     if (!(await claim())) return { skipped: 'claimed_elsewhere' };
     await d1.prepare("INSERT OR IGNORE INTO backup_runs(day,status,started) VALUES(?, 'running', ?)").bind(day, Date.now()).run();
     run = await d1.prepare('SELECT * FROM backup_runs WHERE day=?').bind(day).first();
@@ -105,14 +105,15 @@ export async function runBackup(src, d1, claim, note) {
       const w = await putPart(d1, day, seq, '-- live row counts at end of dump: ' + JSON.stringify(counts) + '\n-- dumped rows total: ' + nrows + '\n'); seq += w.pieces; bytes += w.bytes;
       await save();
       await d1.prepare("UPDATE backup_runs SET status='done', finished=?, err=NULL WHERE day=?").bind(Date.now(), day).run();
-      __bkDoneDay = day;
-      // keep the newest BK_KEEP days
-      const days = ((await d1.prepare('SELECT day FROM backup_runs ORDER BY day DESC').all()).results || []).map(r => r.day);
-      for (const old of days.slice(BK_KEEP)) {
+      if (!forceDay) __bkDoneDay = day;
+      // keep the newest BK_KEEP daily backups and the newest 5 manual ones (manual keys are longer than YYYY-MM-DD)
+      const all = ((await d1.prepare('SELECT day FROM backup_runs ORDER BY day DESC').all()).results || []).map(r => r.day);
+      const days = all.filter(d => d.length === 10), manual = all.filter(d => d.length > 10);
+      for (const old of days.slice(BK_KEEP).concat(manual.slice(5))) {
         await d1.prepare('DELETE FROM backup_parts WHERE day=?').bind(old).run();
         await d1.prepare('DELETE FROM backup_runs WHERE day=?').bind(old).run();
       }
-      if (note) await note('backup:last', { day, rows: nrows, tables: tables.length, stored_b64_bytes: bytes, parts: seq, finished: Date.now(), counts });
+      if (note) await note(forceDay ? 'backup:manual' : 'backup:last', { day, rows: nrows, tables: tables.length, stored_b64_bytes: bytes, parts: seq, finished: Date.now(), counts });
       return { done: true, day, rows: nrows, parts: seq };
     }
     return { progress: true, day, tix, tables: tables.length };
