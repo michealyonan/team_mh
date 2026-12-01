@@ -4876,16 +4876,18 @@ function zpExport(){
 }
 
 function zpDOpen(zone){
-  const want=ZP_OFFICE.toLowerCase(),rows=TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want);
-  const tot={},last={};
-  for(const r of rows){const m=tgMonthKey(r.d),z=String(r.z||'').trim()||'—';(tot[m]||(tot[m]={}))[z]=(tot[m][z]||0)+(+r.t||0);if(!last[m]||r.d>last[m])last[m]=r.d}
-  const months=Object.keys(tot).sort().reverse();if(!months.length||!(zone in (tot[months[0]]||{}))&&!months.some(m=>zone in tot[m]))return;
-  const info=m=>{const list=Object.entries(tot[m]).sort((a,b)=>b[1]-a[1]),v=tot[m][zone];if(v==null)return null;const rank=1+list.filter(x=>x[1]>v).length,sum=list.reduce((a,x)=>a+x[1],0);const [y,mo]=m.split('-').map(Number),dd=new Date(last[m]).getDate(),part=dd<new Date(y,mo,0).getDate()?dd:0;return{m,v,rank,n:list.length,share:sum?v/sum*100:0,part}};
-  const cur=months.find(m=>tot[m][zone]!=null),hist=months.slice(months.indexOf(cur),months.indexOf(cur)+7).map(info).filter(Boolean),c=hist[0];
+  const want=ZP_OFFICE.toLowerCase(),rows=TGR.filter(r=>String(r.o||'').trim().toLowerCase()===want&&(String(r.z||'').trim()||'—')===zone);
+  const tot={},lastRow={},officeTot={};
+  for(const r of rows){const m=tgMonthKey(r.d);tot[m]=(tot[m]||0)+(+r.t||0);if(!lastRow[m]||r.d>lastRow[m].d)lastRow[m]=r}
+  for(const r of TGR){if(String(r.o||'').trim().toLowerCase()!==want)continue;const m=tgMonthKey(r.d);officeTot[m]=(officeTot[m]||0)+(+r.t||0)}
+  const months=Object.keys(tot).sort().reverse().slice(0,7);if(!months.length)return;
+  const info=m=>{const lr=lastRow[m],[y,mo]=m.split('-').map(Number),dd=new Date(lr.d).getDate(),part=dd<new Date(y,mo,0).getDate()?dd:0;return{m,v:tot[m],rank:+lr.rk>0?+lr.rk:null,avg:+lr.av>0?+lr.av:null,day:dd,part,share:officeTot[m]?tot[m]/officeTot[m]*100:0}};
+  const hist=months.map(info),c=hist[0];
   $('zpDT').textContent='🏢 '+zone;
-  const rk=x=>(x.rank===1?'🥇 ':x.rank===2?'🥈 ':x.rank===3?'🥉 ':'')+x.rank;
-  let h=`<div class="card" style="padding:12px;display:grid;gap:6px"><div class="sub">${tgMonthLabel(c.m)}${c.part?' · حتى '+c.part+' (لسه ما اكتملش)':''}</div><div style="font-size:24px;font-weight:900">${NF(c.v)} <span class="sub" style="font-size:12px">تارجت</span></div><div style="font-size:16px;font-weight:800">الترتيب: ${rk(c)} <span class="sub">من ${c.n} زون في المكتب</span></div><div class="sub">نسبة الزون من تارجت المكتب: ${F1(c.share)}%</div></div>`;
-  h+='<div class="tw" style="max-height:none"><table style="min-width:0"><thead><tr><th>الشهر</th><th>التارجت</th><th>الترتيب</th><th>عن اللي قبله</th></tr></thead><tbody>'+hist.map((x,i)=>{const pv=hist[i+1];let d='';if(pv&&!x.part&&pv.v){const q=Math.round((x.v-pv.v)/pv.v*100);d=q?`<span class="${q>0?'zpUp':'zpDn'}">${q>0?'▲':'▼'} ${Math.abs(q)}%</span>`:'0%'}let mv='';if(pv){const dr=pv.rank-x.rank;if(dr)mv=` <span class="${dr>0?'zpUp':'zpDn'}" style="font-size:11px">${dr>0?'⬆':'⬇'}${Math.abs(dr)}</span>`}return `<tr><td>${tgMonthLabel(x.m)}${x.part?' <span class="sub">(حتى '+x.part+')</span>':''}</td><td>${NF(x.v)}</td><td>${x.rank} من ${x.n}${mv}</td><td>${d||'—'}</td></tr>`}).join('')+'</tbody></table></div><div class="sub">الترتيب بين زونات Team mh for Delivery حسب إجمالي التارجت في الشهر.</div>';
+  const rk=x=>x.rank==null?'—':(x.rank===1?'🥇 ':x.rank===2?'🥈 ':x.rank===3?'🥉 ':'')+x.rank;
+  const av=x=>x.avg==null?'—':(Number.isInteger(x.avg)?NF(x.avg):F1(x.avg));
+  let h=`<div class="card" style="padding:12px;display:grid;gap:6px"><div class="sub">${tgMonthLabel(c.m)}${c.part?' · حتى '+c.part+' (لسه ما اكتملش)':''}</div><div style="font-size:24px;font-weight:900">${NF(c.v)} <span class="sub" style="font-size:12px">تارجت</span></div><div style="font-size:16px;font-weight:800">الترتيب (Rank in the zone): ${rk(c)}</div><div style="font-size:15px;font-weight:700">Average: ${av(c)}</div><div class="sub">الترتيب والـAverage من آخر يوم في الشهر (${c.day}/${c.m.split('-')[1].replace(/^0/,'')}).</div></div>`;
+  h+='<div class="tw" style="max-height:none"><table style="min-width:0"><thead><tr><th>الشهر</th><th>التارجت</th><th>الترتيب</th><th>Average</th><th>عن اللي قبله</th></tr></thead><tbody>'+hist.map((x,i)=>{const pv=hist[i+1];let d='';if(pv&&!x.part&&pv.v){const q=Math.round((x.v-pv.v)/pv.v*100);d=q?`<span class="${q>0?'zpUp':'zpDn'}">${q>0?'▲':'▼'} ${Math.abs(q)}%</span>`:'0%'}let mv='';if(pv&&pv.rank!=null&&x.rank!=null){const dr=pv.rank-x.rank;if(dr)mv=` <span class="${dr>0?'zpUp':'zpDn'}" style="font-size:11px">${dr>0?'⬆':'⬇'}${Math.abs(dr)}</span>`}return `<tr><td>${tgMonthLabel(x.m)}${x.part?' <span class="sub">(حتى '+x.part+')</span>':''}</td><td>${NF(x.v)}</td><td>${rk(x)}${mv}</td><td>${av(x)}</td><td>${d||'—'}</td></tr>`}).join('')+'</tbody></table></div><div class="sub">الترتيب = «Rank in the zone» (عمود I) و Average = عمود F في الشيت، من آخر يوم في كل شهر.</div>';
   $('zpDB').innerHTML=h;$('zpD').style.display='flex';
 }
 function zpDClose(){$('zpD').style.display='none'}
