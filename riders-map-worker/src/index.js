@@ -4004,11 +4004,25 @@ async function handleScheduled(event, rawEnv, ctx) {
     // 26 Nov cron dedup (Micheal 22473910): same code runs at two addresses (team-mh + riders-map-relay)
     // on ONE D1, so every cron fired twice. Claim the slot first; only the claimer works. 1 write/min total.
     const jobs = [];
-    // 30 Nov: the daily database backup has its own cron, isolated from the every-minute jobs.
+    // 1 Dec: the automatic daily backup was removed (Micheal's request). The "*/5" tick now only runs a one-time,
+    // user-approved cleanup of the two daily backups (2026-11-30 and 2026-12-01) and the old daily status keys,
+    // then does nothing. Manual backups (admin button) are untouched.
     if (event.cron === '*/5 * * * *') {
-      ctx.waitUntil(runBackup(env.DB, rawEnv.DB,
-        () => claimCronSlot(env, 'cron_lock_backup', Math.floor(Date.now() / 300000)),
-        (k, o) => env.DB.prepare("INSERT INTO status_meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, JSON.stringify(o)).run()).catch(() => {}));
+      ctx.waitUntil((async () => {
+        try {
+          const d1 = rawEnv.DB;
+          if (!(await claimCronSlot(env, 'cron_lock_backup_cleanup', 1))) return;
+          const days = ['2026-11-30', '2026-12-01'];
+          const before = ((await d1.prepare("SELECT day FROM backup_runs WHERE day IN (?,?)").bind(days[0], days[1]).all()).results || []).map(r => r.day);
+          const parts = await d1.prepare("DELETE FROM backup_parts WHERE day IN (?,?)").bind(days[0], days[1]).run();
+          const runs = await d1.prepare("DELETE FROM backup_runs WHERE day IN (?,?)").bind(days[0], days[1]).run();
+          const left = ((await d1.prepare("SELECT day FROM backup_runs ORDER BY day DESC").all()).results || []).map(r => r.day);
+          await env.DB.prepare("DELETE FROM status_meta WHERE k IN ('backup:last','backup:err','cron_lock_backup')").run();
+          await env.DB.prepare("INSERT INTO status_meta(k,v) VALUES('backup:cleanup',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ at: Date.now(), found: before, parts_changes: parts && parts.meta && parts.meta.changes, runs_changes: runs && runs.meta && runs.meta.changes, left })).run();
+        } catch (e) {
+          try { await env.DB.prepare("INSERT INTO status_meta(k,v) VALUES('backup:cleanup_err',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(e && e.message || e).slice(0, 300)).run(); } catch {}
+        }
+      })());
       return;
     }
     if (event.cron !== '0 7 * * *' && await claimCronSlot(env, 'cron_lock_min', Math.floor(Date.now() / 60000))) {
