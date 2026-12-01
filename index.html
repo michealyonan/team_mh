@@ -1872,7 +1872,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
   <div class="tw" style="max-height:72vh"><table id="zpT" style="min-width:0"><thead id="zpHead"></thead><tbody id="zpBody"></tbody><tfoot id="zpFoot"></tfoot></table></div>
  </div>
 </div></div>
-<div id="zpD" style="display:none;position:fixed;inset:0;z-index:95;background:#000c;align-items:flex-end;justify-content:center" onclick="if(event.target===this)zpDClose()"><div class="card" role="dialog" aria-modal="true" aria-labelledby="zpDT" style="width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;display:grid;gap:10px"><div class="row" style="margin:0"><h3 id="zpDT" style="margin:0;font-size:16px"></h3><button class="btn" id="zpDX" type="button" style="margin-inline-start:auto">✕</button></div><div id="zpDB"></div></div></div>
+<div id="zpD" style="display:none;position:fixed;inset:0;z-index:95;background:#000c;align-items:flex-end;justify-content:center" onclick="if(event.target===this)zpDClose()"><div class="card" role="dialog" aria-modal="true" aria-labelledby="zpDT" style="width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;display:grid;grid-template-columns:minmax(0,1fr);overflow-x:hidden;gap:10px"><div class="row" style="margin:0"><h3 id="zpDT" style="margin:0;font-size:16px"></h3><span style="margin-inline-start:auto;display:flex;gap:6px"><button class="btn pr" id="zpDXl" type="button">⬇ تنزيل</button><button class="btn" id="zpDX" type="button">✕ إغلاق</button></span></div><div id="zpDB"></div></div></div>
 <div id="tgpm" style="display:none;position:fixed;inset:0;z-index:120;background:#000d;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="width:100%;max-width:320px;display:grid;gap:10px"><h3 style="margin:0">🔒 التارجت</h3><span class="sub">اكتب الباسورد عشان تفتح صفحة التارجت</span><div class="pw"><input type="password" id="tgpi" placeholder="الباسورد" autocomplete="off" style="width:100%;min-height:44px"><button type="button" class="eye" id="tgpe2">👁</button></div><div id="tgpe" style="color:#f87171;font-size:12px;min-height:16px"></div><div class="row" style="margin:0"><button class="btn pr" id="tgpok" style="flex:1">فتح</button><button class="btn" id="tgpc" style="flex:1">إلغاء</button></div></div></div>
 <button class="btn pr" id="tgUp" style="display:none;position:fixed;z-index:90;bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-start:16px;width:46px;height:46px;border-radius:50%;font-size:18px">⬆</button>
 <div class="ov" id="as" style="display:none;z-index:85;padding:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch">
@@ -4893,10 +4893,19 @@ function zpDOpen(zone){
   const av=x=>x.avg==null?'—':(Number.isInteger(x.avg)?NF(x.avg):F1(x.avg));
   let h='<style>#zpDB th,#zpDB td{padding:8px 4px!important;font-size:12px!important;white-space:nowrap}</style>';
   h+='<div class="tw" style="max-height:none"><table style="min-width:0"><thead><tr><th>الشهر</th><th>التارجت</th><th>الترتيب</th><th>Average</th><th>Normal Target</th><th>نسبة التحقيق</th><th>عن اللي قبله</th></tr></thead><tbody>'+hist.map((x,i)=>{const pv=hist[i+1];let d='';if(pv&&!x.part&&pv.v){const q=Math.round((x.v-pv.v)/pv.v*100);d=q?`<span class="${q>0?'zpUp':'zpDn'}">${q>0?'▲':'▼'} ${Math.abs(q)}%</span>`:'0%'}let mv='';if(pv&&pv.rank!=null&&x.rank!=null){const dr=pv.rank-x.rank;if(dr)mv=` <span class="${dr>0?'zpUp':'zpDn'}" style="font-size:11px">${dr>0?'⬆':'⬇'}${Math.abs(dr)}</span>`}return `<tr><td>${tgMonthLabel(x.m)}${x.part?' <span class="sub">(حتى '+x.part+')</span>':''}</td><td>${NF(x.v)}</td><td>${rk(x)}${mv}</td><td>${av(x)}</td><td>${x.nt==null?'—':NF(x.nt)}</td><td>${x.ap==null?'—':F1(x.ap)+'%'}</td><td>${d||'—'}</td></tr>`}).join('')+'</tbody></table></div>';
+  window.ZP_DET={zone,hist};
   $('zpDB').innerHTML=h;$('zpD').style.display='flex';
 }
 function zpDClose(){$('zpD').style.display='none'}
 $('zpDX').onclick=zpDClose;
+$('zpDXl').onclick=()=>{
+  const d=window.ZP_DET;if(!d||!d.hist.length)return alert('لا توجد بيانات للتصدير');
+  if(!window.XLSX)return alert('مكتبة Excel غير متاحة حاليًا');
+  const rows=d.hist.map((x,i)=>{const pv=d.hist[i+1];let ch='';if(pv&&!x.part&&pv.v)ch=Math.round((x.v-pv.v)/pv.v*100)+'%';return{'الشهر':tgMonthLabel(x.m)+(x.part?' (حتى '+x.part+')':''),'التارجت':x.v,'الترتيب':x.rank==null?'':x.rank,'Average':x.avg==null?'':x.avg,'Normal Target':x.nt==null?'':x.nt,'نسبة التحقيق':x.ap==null?'':Math.round(x.ap*10)/10+'%','عن اللي قبله':ch}});
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!views']=[{RTL:true}];ws['!cols']=[{wch:18},{wch:12},{wch:10},{wch:12},{wch:14},{wch:14},{wch:14}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,String(d.zone).slice(0,30).replace(/[\\\/?*\[\]:]/g,' '));
+  XLSX.writeFile(wb,'تفاصيل_'+String(d.zone).replace(/[\\\/?*:]/g,' ')+'_'+ds(Date.now())+'.xlsx');
+};
 $('zpBody').addEventListener('click',e=>{const tr=e.target.closest('.zpRow');if(tr&&zpAllowed())zpDOpen(tr.dataset.z)});
 $('zpBody').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('zpRow')){e.preventDefault();if(zpAllowed())zpDOpen(e.target.dataset.z)}});
 $('zpB').onclick=zpOpen;$('zpC').onclick=zpClose;$('zpRf').onclick=zpRefresh;$('zpX').onclick=zpExport;
