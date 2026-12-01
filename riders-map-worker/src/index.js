@@ -3135,8 +3135,32 @@ async function handleFetch(request, rawEnv, ctx) {
         }
         const head = '📢 ' + (title || 'إشعار من الإدارة');
         const full = (text ? text : '') + ' — ' + (user.n || user.u);
-        for (const u2 of targets) await insertNotification(env, u2, head, full, '');
-        return json({ ok: true, sent: targets.length });
+        // 1 Dec: the old one-by-one loop (insert + token lookup + push per user) died after ~95 of ~144
+        // recipients on Turso (server_error). Now: skip users who already got this exact notice today (a retry
+        // never duplicates), insert all rows with a few multi-row batches, then push in the background.
+        const headT = head.slice(0, 120), fullT = full.slice(0, 500), dayNow = cairoDay();
+        const had = new Set(((await env.DB.prepare('SELECT DISTINCT u FROM notifications WHERE day=? AND title=? AND body=?').bind(dayNow, headT, fullT).all()).results || []).map(r => r.u));
+        const todo = targets.filter(u2 => !had.has(u2));
+        const nowTs = Date.now();
+        for (let i = 0; i < todo.length; i += 300) {
+          const part = todo.slice(i, i + 300), nStmts = [];
+          for (let j = 0; j < part.length; j += 15) {
+            const rows = part.slice(j, j + 15);
+            const args = [];
+            for (const u2 of rows) args.push(u2, dayNow, headT, fullT, '', nowTs);
+            nStmts.push(env.DB.prepare('INSERT INTO notifications(u,day,title,body,rider_id,ts) VALUES ' + rows.map(() => '(?,?,?,?,?,?)').join(',')).bind(...args));
+          }
+          await env.DB.batch(nStmts);
+        }
+        const pushJob = (async () => {
+          try {
+            const tu = new Set(((await env.DB.prepare('SELECT DISTINCT u FROM push_tokens').all()).results || []).map(r => r.u));
+            const withPush = todo.filter(u2 => tu.has(u2));
+            for (let i = 0; i < withPush.length; i += 10) await Promise.all(withPush.slice(i, i + 10).map(u2 => sendFcmToUser(env, u2, headT, fullT, '', undefined).catch(() => 0)));
+          } catch (e) {}
+        })();
+        if (ctx && ctx.waitUntil) ctx.waitUntil(pushJob);
+        return json({ ok: true, sent: todo.length, skipped: targets.length - todo.length });
       } catch (e) {
         return serverErr(e);
       }

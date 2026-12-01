@@ -7078,7 +7078,7 @@ async function sendAnnounce(){
   const payload={title:$('ncTitle').value.trim(),body:$('ncBody').value.trim()};
   if(all)payload.target='all';else payload.targets=picked;
   const d=await api('/api/notifications/send',{method:'POST',body:payload});
-  st.textContent='اتبعت ✅ ('+d.sent+' مستلم)';$('ncTitle').value='';$('ncBody').value='';
+  st.textContent='اتبعت ✅ ('+d.sent+' مستلم)'+(d.skipped?' · '+d.skipped+' كان واصلهم الإشعار قبل كده':'');$('ncTitle').value='';$('ncBody').value='';
  }catch(e){st.textContent='فشل الإرسال: '+(e.message||e)}
 }
 function normAr(s){return (s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
