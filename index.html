@@ -1507,17 +1507,6 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
 <div id="notifModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:75;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'">
   <div class="card" style="max-width:640px;margin:auto">
    <div class="row"><h3 style="margin:0">🔔 إشعارات اليوم</h3><button class="btn" id="notifClearMine" type="button" onclick="clearMyNotifs()">🗑 مسح إشعاراتي</button><button class="btn" id="notifClearAll" type="button" style="display:none" onclick="clearAllNotifs()">🗑 مسح عند الكل</button><button class="btn pr" type="button" onclick="loadNotifs(true)">🔄 تحديث</button><button class="btn" style="margin-inline-start:auto" onclick="$('notifModal').style.display='none'">✕</button></div>
-   <div id="notifAdminRow" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--bd);border-radius:10px">
-    <div class="sub" style="margin-bottom:6px">⚙️ تحكم الإشعارات (أدمن)</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-     <button class="btn" id="notifPauseBtn" type="button" onclick="toggleNotifPause()">⏸ إيقاف الإشعارات</button>
-     <span class="sub" id="notifPauseState"></span>
-    </div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
-     <button class="btn" id="dbSwitchBtn" type="button" onclick="toggleDbMode()">🔀 تحويل قاعدة البيانات</button>
-     <span class="sub" id="dbSwitchState"></span>
-    </div>
-   </div>
    <div id="notifCompose" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--bd);border-radius:10px">
     <div class="sub" style="margin-bottom:6px">📢 إشعار من الإدارة</div>
     <input id="ncTitle" placeholder="العنوان" style="width:100%;margin-bottom:6px">
@@ -1760,9 +1749,19 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div class="sub">الأدمن بيشوف Live دايماً. الزرار ده بيخفي أو بيظهر Live عند المشرفين ومديري المناطق (نفس علامة العين اللي جنب Live).</div>
   </div>
 
-  <div class="card cp-card"><h3>🔔 الإشعارات</h3>
-   <div class="cp-row"><span id="cpNotifState" class="cp-st"></span><button class="btn" id="cpNotifBtn" type="button" onclick="cpToggleNotif()">—</button></div>
-   <div class="cp-row"><button class="btn" type="button" onclick="cpGo(()=>{$('notifModal').style.display='';loadNotifs(true)})">🔔 افتح الإشعارات</button></div>
+  <div class="card cp-card"><h3>🔔 الإشعارات وقاعدة البيانات</h3>
+   <div id="notifAdminRow" style="padding:10px;border:1px solid var(--bd);border-radius:10px">
+    <div class="sub" style="margin-bottom:6px">⚙️ تحكم الإشعارات (أدمن)</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+     <button class="btn" id="notifPauseBtn" type="button" onclick="toggleNotifPause()">⏸ إيقاف الإشعارات</button>
+     <span class="sub" id="notifPauseState"></span>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+     <button class="btn" id="dbSwitchBtn" type="button" onclick="toggleDbMode()">🔀 تحويل قاعدة البيانات</button>
+     <span class="sub" id="dbSwitchState"></span>
+    </div>
+   </div>
+   <div class="cp-row"><button class="btn" type="button" onclick="cpGo(()=>{$('notifModal').style.display='';loadNotifs(true)})">🔔 افتح إشعارات اليوم</button></div>
   </div>
 
   <div class="card cp-card"><h3>👥 المستخدمين والتقارير والموقع</h3>
@@ -1772,7 +1771,6 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
     <button class="btn" type="button" onclick="cpGo(()=>$('loginAuditB').click())">🕵️ سجل الدخول</button>
     <button class="btn" type="button" onclick="cpGo(()=>$('themeB').click())">🎨 تصميم الموقع</button>
    </div>
-   <div class="cp-st" id="cpDbState"></div>
   </div>
  </div>
 </div>
@@ -3822,14 +3820,11 @@ function setupTabDrag(){
 /* 1 Dec: لوحة التحكم (admin only): backup now + list/download, Live visibility for supervisors, notifications pause,
    shortcuts to the existing admin screens. The server enforces admin on every endpoint used here. */
 function cpIsAdmin(){return !!CUR&&CUR.r==='admin'}
-function openCP(){if(!cpIsAdmin())return;try{toggleNavDrawer(false)}catch(e){}$('cpPanel').style.display='block';document.documentElement.classList.add('cp-open');cpLoadBackups();cpRefreshLive();cpLoadNotif();cpLoadDb()}
+function openCP(){if(!cpIsAdmin())return;try{toggleNavDrawer(false)}catch(e){}$('cpPanel').style.display='block';document.documentElement.classList.add('cp-open');cpLoadBackups();cpRefreshLive();try{loadNotifPauseState()}catch(e){}try{loadDbModeState()}catch(e){}}
 function closeCP(){$('cpPanel').style.display='none';document.documentElement.classList.remove('cp-open')}
 function cpGo(fn){closeCP();setTimeout(()=>{try{fn()}catch(e){}},50)}
 function cpRefreshLive(){const hid=HIDDEN_TABS.includes('live');$('cpLiveState').textContent=hid?'Live مخفي عن المشرفين':'Live ظاهر للمشرفين';$('cpLiveState').style.color=hid?'#dc2626':'';$('cpLiveBtn').textContent=hid?'👁 اظهر Live للمشرفين':'🚫 اخفي Live عن المشرفين'}
 async function cpToggleLive(){const b=$('cpLiveBtn');b.disabled=true;try{await toggleTabHidden('live');try{renderLive()}catch(e){}}finally{b.disabled=false;cpRefreshLive()}}
-async function cpLoadNotif(){const st=$('cpNotifState'),b=$('cpNotifBtn');try{const r=await api('/api/admin/notif_pause');st.textContent=r.paused?'الإشعارات متوقفة دلوقتي':'الإشعارات شغالة';st.style.color=r.paused?'#dc2626':'';b.textContent=r.paused?'▶️ تشغيل الإشعارات':'⏸ إيقاف الإشعارات';b.dataset.paused=r.paused?'1':'0'}catch(e){st.textContent='مش قادر أقرأ حالة الإشعارات'}}
-async function cpToggleNotif(){const b=$('cpNotifBtn');b.disabled=true;try{await toggleNotifPause()}finally{b.disabled=false;await cpLoadNotif();try{loadNotifPauseState()}catch(e){}}}
-async function cpLoadDb(){const st=$('cpDbState');try{const r=await api('/api/admin/db_switch');st.textContent='🗄️ قاعدة البيانات: '+(r&&r.mode==='turso'?'شغالة على Turso':'شغالة على Cloudflare')}catch(e){st.textContent=''}}
 function cpFmtDay(d){return String(d).replace('T',' ').replace(/ (\d\d)(\d\d)$/,' $1:$2')}
 function cpSize(n){n=Number(n)||0;return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
 async function cpLoadBackups(){const box=$('cpBkList'),st=$('cpBkStatus');try{const r=await api('/api/admin/backups');const l=(r&&r.backups)||[];box.innerHTML=l.length?l.map(b=>{const manual=String(b.day).length>10;const pill=b.status==='done'?'<span class="cp-pill">تمت</span>':(b.err?'<span class="cp-pill err">فيها مشكلة</span>':'<span class="cp-pill run">شغالة</span>');const when=b.finished?new Date(Number(b.finished)).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'}):'';return`<div class="cp-bk"><div><strong dir="ltr">${esc(cpFmtDay(b.day))}</strong> ${manual?'<span class="sub">(يدوية)</span>':'<span class="sub">(تلقائية)</span>'} ${pill}</div>${b.status==='done'?`<button class="btn" type="button" onclick="cpDownload('${esc(b.day)}')">⬇️ تنزيل</button>`:'<span></span>'}<div class="sub">${NF(b.nrows||0)} صف · ${cpSize(Math.round((b.bytes||0)*0.75))}${when?' · '+esc(when):''}</div></div>`}).join(''):'<div class="sub">مفيش نسخ لسه.</div>'}catch(e){box.innerHTML='';st.textContent='مش قادر أحمّل القائمة — '+(e.message||e)}}
