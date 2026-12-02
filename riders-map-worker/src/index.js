@@ -1762,6 +1762,28 @@ function parseCsv(text) {
   return rows;
 }
 
+// 2 Dec: same parsing rules as parseCsv but hands each row to cb instead of keeping them all.
+// The whole-month perf range is ~73k rows / 12.5MB; keeping every row as arrays of strings peaked
+// at ~155MB (measured in node), over the 128MB Worker limit, which killed the isolate (HTTP 503).
+function parseCsvEach(text, cb) {
+  let row = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.some(v => v !== '')) cb(row);
+      row = [];
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some(v => v !== '')) cb(row);
+}
 
 /* ---------------- تقارير المشرفين بالإيميل (Micheal 25 Nov) ----------------
    الأدمن يختار نوع التقرير واليوم، والسيرفر يسحب نفس شيت الأداء، يفلتر كل
@@ -1816,6 +1838,23 @@ async function repFetchCsv(url, expectHeader, keepHeader) {
     } catch (e) {}
   }
   throw new Error('sheet_fetch_failed');
+}
+// Streaming twin of repFetchCsv: validates the header like repFetchCsv, then calls onRow for each data row.
+async function repFetchCsvEach(url, expectHeader, onRow) {
+  let text = null;
+  for (let attempt = 0; attempt < 2 && text === null; attempt++) {
+    try {
+      const res = await fetch(url + '&_=' + Date.now());
+      if (!res.ok) continue;
+      const t = await res.text();
+      const h = parseCsv(t.slice(0, 2000))[0]; // header check only; the body is never parsed twice
+      if (h && String(h[0] || '').trim() === expectHeader) text = t;
+    } catch (e) {}
+  }
+  if (text === null) throw new Error('sheet_fetch_failed');
+  // outside the retry loop on purpose: a failure in onRow must not re-run and double count
+  let first = true;
+  parseCsvEach(text, (r) => { if (first) { first = false; return; } onRow(r); });
 }
 async function repFetchPerfRange(d1, d2) {
   const q = encodeURIComponent("select * where F >= date '" + d1 + "' and F <= date '" + d2 + "'");
@@ -2116,9 +2155,10 @@ async function repAssemble(env, types, d1, d2, want, trace) {
   let latestDay = '', perfRowCount = 0;
   const jobs = [];
   if (types.includes('perf')) jobs.push((async () => {
-    for (const r of await repFetchPerfRange(d1, d2)) {
+    const q = encodeURIComponent("select * where F >= date '" + d1 + "' and F <= date '" + d2 + "'");
+    await repFetchCsvEach('https://docs.google.com/spreadsheets/d/' + PERF_SHEET_ID + '/gviz/tq?tqx=out:csv&gid=0&headers=1&tq=' + q, 'rider_id', (r) => {
       const id = String(r[0] || '').trim(), s = String(r[6] || '').trim();
-      if (!id || !s) continue;
+      if (!id || !s) return;
       perfRowCount++;
       const g = group(s);
       let x = g.perf.get(id);
@@ -2126,7 +2166,7 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       x.o += parseInt(r[4]) || 0; x.a += +r[2] || 0; x.p += +r[1] || 0; x.b += +r[3] || 0;
       const rd = repNormDay(r[5]);
       if (rd >= x.lt) { x.lt = rd; x.n = String(r[8] || '').trim() || x.n; x.z = String(r[10] || '').trim() || x.z; x.bt = String(r[13] || '').trim() || x.bt; }
-    }
+    });
   })());
   if (types.includes('wallets') || types.includes('contracts')) jobs.push((async () => {
     for (const r of await repFetchHc()) {
