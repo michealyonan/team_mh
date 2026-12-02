@@ -1394,6 +1394,12 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
 </style>
 <style>#performanceReportsPanel{overflow-x:hidden!important}#performanceReportsContent>*{min-width:0}</style>
 <style id="perfPageCss">
+/* 2 Dec: rider details page on phones: quick-range chips wrap (no cut-off) and the from/to date row stays inside the card (iOS date inputs ignore width) */
+#tfPeriodControls{min-width:0;max-width:100%;overflow:hidden}
+#tfPeriodControls .chips{flex-wrap:wrap;overflow-x:visible}
+#tfPeriodControls .chips .chip{flex:0 0 auto}
+#tfPeriodControls .tf-date-row{width:100%;max-width:100%}
+#tfPeriodControls .tf-date-row input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
 .perf-card-hidden{display:none!important}
 #performanceReportsContent>#filterPanel,#performanceReportsContent>#dailyHistoryCard{grid-column:1/-1!important}
 #dailyHistoryCard{min-width:0;overflow:hidden}
