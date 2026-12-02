@@ -1868,6 +1868,32 @@ function repFetchHc() {
   p.catch(() => { if (_hcMemo && _hcMemo.p === p) _hcMemo = null; });
   return p;
 }
+/* 2 Dec: تاب «live» (الهيدكاونت) اتفرّغت منه الأعمدة B..K (الاسم/المشرف/المحفظة) وفضل ID وتاريخ نهاية العقد بس.
+   لو أغلب الصفوف من غير مشرف: المشرف والاسم من تاب «قاعده بيانات» (بنفس كود المندوب)، والمحفظة من تاب «المحافظ» (Cash Collection).
+   المحافظ = كل مندوب في تاب المحافظ (حتى لو مش في live). علامة r[11]: 'W1' ليه محفظة، 'W0' مالوش. لو live مليان زي الأول بترجع الصفوف زي ما هي. */
+const REP_DB_GID = '819394585', REP_WALLET_GID = '9191586';
+async function repEnrichHc(rows) {
+  let withSup = 0;
+  for (const r of rows) if (String(r[9] || '').trim()) withSup++;
+  if (rows.length && withSup >= rows.length * 0.5) return rows;
+  const base = 'https://docs.google.com/spreadsheets/d/' + PERF_SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&gid=';
+  const [dbRows, walRows] = await Promise.all([repFetchCsv(base + REP_DB_GID, 'ID'), repFetchCsv(base + REP_WALLET_GID, 'Date')]);
+  const cleanId = v => String(v || '').trim().replace(/\.0+$/, '');
+  const db = new Map();
+  for (const r of dbRows) { const id = cleanId(r[0]); if (id && !db.has(id)) db.set(id, { n: String(r[1] || '').trim(), s: String(r[2] || '').trim() }); }
+  const wal = new Map();
+  for (const r of walRows) { const id = cleanId(r[3]); if (id) wal.set(id, String(r[4] || '').trim()); }
+  const out = [], seen = new Set();
+  const mk = (id, end, n, sup, w, hasW) => { const r = new Array(12).fill(''); r[0] = id; r[1] = n; r[7] = end; r[9] = sup; r[10] = w; r[11] = hasW ? 'W1' : 'W0'; return r; };
+  for (const r of rows) {
+    const id = cleanId(r[0]); if (!id) continue;
+    seen.add(id);
+    const d = db.get(id) || { n: '', s: '' };
+    out.push(mk(id, String(r[7] || '').trim(), String(r[1] || '').trim() || d.n, String(r[9] || '').trim() || d.s, wal.has(id) ? wal.get(id) : '', wal.has(id)));
+  }
+  for (const [id, w] of wal) { if (seen.has(id)) continue; const d = db.get(id) || { n: '', s: '' }; out.push(mk(id, '', d.n, d.s, w, true)); }
+  return out;
+}
 /* الحجز في تقارير المشرفين: نفس مصدر شاشة «مقارنة قاعدة البيانات بالحجوزات» —
    الروستر من تاب قاعدة البيانات (ID/الاسم/الزون/المشرف) والشيفتات المحجوزة من تاب تصدير الشيفتات (كود الموظف + تاريخ البداية المخطط).
    المندوب «حاجز» في يوم لو ليه شيفت واحد على الأقل في اليوم ده. القراءة بالهيدر. */
@@ -2169,12 +2195,12 @@ async function repAssemble(env, types, d1, d2, want, trace) {
     });
   })());
   if (types.includes('wallets') || types.includes('contracts')) jobs.push((async () => {
-    for (const r of await repFetchHc()) {
+    for (const r of await repEnrichHc(await repFetchHc())) {
       const id = String(r[0] || '').trim(), s = String(r[9] || '').trim();
       if (id) hcRowCount++;
       if (!id || !s) continue;
       hcSupCount++;
-      group(s).hc.push({ id, n: String(r[1] || '').trim(), bt: String(r[2] || '').trim(), st: String(r[5] || '').trim(), e: String(r[7] || '').trim(), w: parseFloat(String(r[10] || '0').replace(/,/g, '')) || 0 });
+      group(s).hc.push({ id, n: String(r[1] || '').trim(), bt: String(r[2] || '').trim(), st: String(r[5] || '').trim(), e: String(r[7] || '').trim(), w: parseFloat(String(r[10] || '0').replace(/,/g, '')) || 0, hw: r[11] === 'W1' ? true : r[11] === 'W0' ? false : undefined });
     }
   })());
   jobs.push((async () => { latestDay = await repLatestDay(); })());
@@ -2232,7 +2258,7 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       });
     }
     if (types.includes('wallets')) {
-      const list = g.hc.slice().sort((x, y) => x.w - y.w);
+      const list = g.hc.filter(x => x.hw !== false).sort((x, y) => x.w - y.w);
       sheets.push({
         name: REPORT_TYPES.wallets,
         headers: ['الكود', 'الاسم', 'الحالة', 'الباتش', 'المحفظة'],
