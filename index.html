@@ -375,6 +375,8 @@ html[data-theme="light"] .booking-rate-value.low{color:#be123c;background:#ffe4e
  .tw{max-width:100%}
 }
 @media(min-width:1100px){.kpis{gap:8px}.kpi{min-width:0;padding:9px}.kpi .l,.kpi .s{overflow-wrap:anywhere}.kpi .l{font-size:10px}.kpi .v{font-size:18px}.kpi .s{font-size:10px}}
+html.ovLock,html.ovLock body{overflow:hidden!important;overscroll-behavior:none;height:100%}
+.ov{overscroll-behavior:contain}
 .ov{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;-webkit-overflow-scrolling:touch}
 .pw{position:relative}.pw input{padding-inline-end:46px}.eye{position:absolute;inset-inline-end:2px;top:2px;bottom:2px;width:42px;background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer}
 .lb{width:100%;max-width:360px;display:grid;gap:10px;margin:auto}.lb h2{font-size:20px;font-weight:900}.lb input{width:100%;min-height:40px}
@@ -8944,6 +8946,19 @@ async function lgDelete(){
  try{await api('/api/legal/delete',{method:'POST',body:{id:LG_CUR.id}});$('lgDetail').style.display='none';lgRefresh()}catch(e){alert(authErr(e))}
 }
 window.lgDelete=lgDelete;
+
+// 2 Dec: phantom up/down scroll on full-screen panels = the page BEHIND the panel was still scrollable (scroll chaining).
+// While any full-screen panel/dialog is visible, lock the page scroll; each panel keeps its own scroll only when its content is taller than the screen.
+(function(){
+ const sel='.ov,[style*="position:fixed"][style*="inset:0"]';let raf=0,locked=false,y=0;
+ const check=()=>{raf=0;let any=false;for(const el of document.querySelectorAll(sel)){if(el.getClientRects().length&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'){any=true;break}}
+  if(any===locked)return;locked=any;
+  if(any){y=window.scrollY||document.documentElement.scrollTop||0;document.documentElement.classList.add('ovLock')}
+  else{document.documentElement.classList.remove('ovLock');try{window.scrollTo(0,y)}catch(e){}}};
+ const q=()=>{if(!raf)raf=requestAnimationFrame(check)};
+ new MutationObserver(q).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['style','class','hidden']});
+ addEventListener('load',q);
+})();
 </script>
 </body>
 </html>
