@@ -1634,6 +1634,40 @@ async function handleAuth(request, env, json, url) {
       return json({ ok: true, password: body.p ? undefined : p2 });
     }
 
+    // 2 Dec: bulk-create supervisor accounts (same scheme as the single form: username supN, name = linked sheet name).
+    // Insert-only and idempotent: a name that already has a supervisor account (name or link) is skipped, nothing is overwritten.
+    if (p === '/api/auth/admin/users/bulk-sups' && request.method === 'POST') {
+      const names = [];
+      const seen = new Set();
+      for (const x of (body && Array.isArray(body.names) ? body.names : [])) {
+        const nm = String(x || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        const k = nm.toLowerCase();
+        if (nm && !seen.has(k)) { seen.add(k); names.push(nm); }
+      }
+      if (!names.length || names.length > 300) return json({ error: 'invalid_names' }, 400);
+      const ex = await env.DB.prepare("SELECT u, n, s FROM users WHERE r='sup'").all();
+      const have = new Set();
+      let max = 0;
+      for (const r of (ex.results || [])) {
+        have.add(String(r.n || '').replace(/\s+/g, ' ').trim().toLowerCase());
+        have.add(String(r.s || '').replace(/\s+/g, ' ').trim().toLowerCase());
+      }
+      const all = await env.DB.prepare("SELECT u FROM users WHERE u LIKE 'sup%'").all();
+      for (const r of (all.results || [])) { const m = /^sup(\d+)$/.exec(String(r.u)); if (m) max = Math.max(max, Number(m[1])); }
+      const created = [], skipped = [];
+      for (const nm of names) {
+        if (have.has(nm.toLowerCase())) { skipped.push(nm); continue; }
+        max += 1;
+        const u = 'sup' + max;
+        const pw = randPassword();
+        const ins = await env.DB.prepare('INSERT INTO users(u,n,r,s,h,email,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(u) DO NOTHING')
+          .bind(u, nm, 'sup', nm, await hp2new(u, pw), '', 'active', Date.now(), Date.now()).run();
+        have.add(nm.toLowerCase());
+        created.push({ n: nm, u, p: pw });
+      }
+      return json({ ok: true, created, skipped });
+    }
+
     if (p === '/api/auth/admin/users/delete' && request.method === 'POST') {
       if (!body || !body.u) return json({ error: 'missing_fields' }, 400);
       const u = String(body.u).toLowerCase();
