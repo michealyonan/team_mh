@@ -2152,7 +2152,7 @@ async function repAssemble(env, types, d1, d2, want, trace) {
     if (!g) { g = { name: String(name || '').trim(), perf: new Map(), hc: [], ded: [], bk: [], pay: [] }; bySup.set(k, g); }
     return g;
   };
-  let latestDay = '', perfRowCount = 0;
+  let latestDay = '', perfRowCount = 0, hcRowCount = 0, hcSupCount = 0;
   const jobs = [];
   if (types.includes('perf')) jobs.push((async () => {
     const q = encodeURIComponent("select * where F >= date '" + d1 + "' and F <= date '" + d2 + "'");
@@ -2171,7 +2171,9 @@ async function repAssemble(env, types, d1, d2, want, trace) {
   if (types.includes('wallets') || types.includes('contracts')) jobs.push((async () => {
     for (const r of await repFetchHc()) {
       const id = String(r[0] || '').trim(), s = String(r[9] || '').trim();
+      if (id) hcRowCount++;
       if (!id || !s) continue;
+      hcSupCount++;
       group(s).hc.push({ id, n: String(r[1] || '').trim(), bt: String(r[2] || '').trim(), st: String(r[5] || '').trim(), e: String(r[7] || '').trim(), w: parseFloat(String(r[10] || '0').replace(/,/g, '')) || 0 });
     }
   })());
@@ -2325,7 +2327,7 @@ async function repAssemble(env, types, d1, d2, want, trace) {
     files.set(k, { name: g.name, riders: ids.size, get sheets() { return this._s || (this._s = buildSheets()); }, release() { this._s = null; } });
   }
   await tr('files built n=' + files.size);
-  return { files, latestDay, perfRowCount };
+  return { files, latestDay, perfRowCount, hcRowCount, hcSupCount };
 }
 
 // مطابقة مشرف الشيت بحسابه: تطبيع كامل بس على الاسم الظاهر أو اسم المستخدم.
@@ -3367,7 +3369,7 @@ async function handleFetch(request, rawEnv, ctx) {
           } catch (e) {}
         }
         return json({
-          ok: true, day: d2, d1, d2, types, dryRun: !!body.dryRun, latestDay: assembled.latestDay, only: onlyKey || undefined, perfRows: assembled.perfRowCount,
+          ok: true, day: d2, d1, d2, types, dryRun: !!body.dryRun, latestDay: assembled.latestDay, only: onlyKey || undefined, perfRows: assembled.perfRowCount, hcRows: assembled.hcRowCount, hcWithSup: assembled.hcSupCount,
           ready,
           sent, failed, noEmail, noAccount, ambiguous,
           supCount: files.size,

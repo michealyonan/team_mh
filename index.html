@@ -4198,7 +4198,7 @@ $('usrB').onclick=async()=>{if(!CUR||CUR.r!=='admin')return;$('um').style.displa
 let SUPREP_LAST=[],SUPREP_SEL=new Set();
 function supRepTypes(){const t=[];if($('srPerf').checked)t.push('perf');if($('srWallets').checked)t.push('wallets');if($('srContracts').checked)t.push('contracts');if($('srDeductions').checked)t.push('deductions');if($('srBooking').checked)t.push('booking');if($('srPay').checked)t.push('payout');return t}
 function supRepDates(){return{d1:$('srD1').value,d2:$('srD2').value}}
-function supRepSyncDates(){const on=$('srPerf').checked;$('srDatesWrap').style.display=on?'':'none';$('srD1').disabled=$('srD2').disabled=!on}
+function supRepSyncDates(){const on=$('srPerf').checked;let nt=$('srDateNote');if(!nt){nt=document.createElement('div');nt.id='srDateNote';nt.className='sub';nt.style.margin='4px 0';nt.style.flexBasis='100%';$('srDatesWrap').appendChild(nt)}nt.textContent='📅 الفترة بتأثر على «أداء المناديب» بس. المحافظ والعقود حالة حالية ومش بتتأثر بالتاريخ.';$('srDatesWrap').style.display=on?'':'none';$('srD1').disabled=$('srD2').disabled=!on}
 ['srPerf','srWallets','srContracts','srDeductions','srBooking'].forEach(id=>$(id).onchange=supRepSyncDates);
 $('supRepB').onclick=()=>{if(!CUR||CUR.r!=='admin')return;$('supRepModal').style.display='block';if(!$('srD2').value){const d=new Date();d.setDate(d.getDate()-1);$('srD2').value=d.toISOString().slice(0,10)}if(!$('srD1').value){const m=new Date().toISOString().slice(0,8)+'01';$('srD1').value=m<$('srD2').value?m:$('srD2').value}supRepSyncDates()};
 function supRepToggle(sup,on){if(on)SUPREP_SEL.add(sup);else SUPREP_SEL.delete(sup);const c=$('srFltCount');if(c)c.textContent='بيظهر '+NF(supRepFiltered().length)+' من '+NF(SUPREP_LAST.length)+' · متحدد '+NF([...SUPREP_SEL].length)}
@@ -4238,7 +4238,7 @@ function supRepSetFlt(){
 function supRepRenderResults(d,dry){
   SUPREP_CTX={d,dry};SUPREP_FLT={q:'',zone:''};
   let h='';
-  if(d.latestDay)h+='<div class="sub" style="margin-bottom:6px">📅 أحدث يوم فيه بيانات في الشيت: <b>'+esc(d.latestDay)+'</b>'+(d.latestDay<supRepDates().d2?' — ⚠️ نهاية الفترة اللي اخترتها أحدث من البيانات المتاحة، ممكن الأداء يطلع فاضي':'')+'</div>';
+  if(d.latestDay&&supRepTypes().includes('perf'))h+='<div class="sub" style="margin-bottom:6px">📅 أحدث يوم فيه بيانات في الشيت: <b>'+esc(d.latestDay)+'</b>'+(d.latestDay<supRepDates().d2?' — ⚠️ نهاية الفترة اللي اخترتها أحدث من البيانات المتاحة، ممكن الأداء يطلع فاضي':'')+'</div>';
   if(dry&&SUPREP_LAST.length){
     const zones=[...new Set(SUPREP_LAST.flatMap(x=>supRepZonesOf(x.sup)))].sort((a,b)=>a.localeCompare(b,'ar'));
     h+='<div class="row" style="gap:8px;margin:4px 0"><button class="btn" type="button" onclick="supRepToggleAll(true)">✅ تحديد الكل</button><button class="btn" type="button" onclick="supRepToggleAll(false)">⬜ إلغاء الكل</button><span class="sub" style="margin-inline-start:auto">علّم ✓ على اللي عايز تبعتلهم، أو سيب الكل محدد</span></div>';
@@ -4251,7 +4251,12 @@ function supRepRenderResults(d,dry){
   h+=supRepSection('⚠️ مشرفين في الشيت ملهمش حساب مطابق على الموقع (اتخطّوا)',(d.noAccount||[]),x=>'<div>• '+esc(x)+'</div>');
   h+=supRepSection('⚠️ أسماء مطابقة لأكتر من حساب (اتخطّت لحد ما تتظبط)',(d.ambiguous||[]),x=>'<div>• '+esc(x)+'</div>');
   h+=supRepSection('❌ فشل الإرسال',(d.failed||[]),x=>'<div>• <b>'+esc(x.sup)+'</b> <span class="sub">'+esc(x.email||'')+' — '+esc(x.error||'')+'</span></div>');
-  if(dry&&!SUPREP_LAST.length&&!(d.noAccount||[]).length)h+='<div class="sub" style="margin-top:6px">⚠️ مفيش بيانات رجعت للفترة دي — لو متأكد إن فيها شغل، جرب المعاينة تاني (الشيت ساعات بيتأخر في الرد).</div>';
+  if(dry&&!SUPREP_LAST.length&&!(d.noAccount||[]).length){
+    const ty=d.types||[],hasPerf=ty.includes('perf'),hcT=ty.some(t=>t==='wallets'||t==='contracts');
+    if(hcT&&d.hcRows!==undefined&&!d.hcWithSup)h+='<div class="sub" style="margin-top:6px">⚠️ تاب الهيدكاونت في الشيت ('+NF(d.hcRows)+' مندوب) مفيهوش اسم مشرف لأي مندوب — عشان كده المحافظ/العقود مش لاقية مشرفين. المشكلة في بيانات الشيت مش في التاريخ.</div>';
+    else if(hasPerf&&!hcT)h+='<div class="sub" style="margin-top:6px">⚠️ مفيش بيانات أداء رجعت للفترة دي — لو متأكد إن فيها شغل، جرب المعاينة تاني (الشيت ساعات بيتأخر في الرد).</div>';
+    else h+='<div class="sub" style="margin-top:6px">⚠️ مفيش مشرفين رجعوا للأقسام المختارة — جرب المعاينة تاني (الشيت ساعات بيتأخر في الرد).</div>';
+  }
   $('srResult').innerHTML=h;
   if(dry)supRepRenderReady();
 }
