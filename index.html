@@ -1392,6 +1392,7 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
  .lg-tag{color:#94a3b8;font-size:15px}
 }
 </style>
+<style>#performanceReportsPanel{overflow-x:hidden!important}#performanceReportsContent>*{min-width:0}</style>
 <style id="navDockCss">
 /* 2 Dec preview: optional pinned sidebar (desktop >=1100px only, OFF by default; the 📌 button in the menu turns it on/off and the choice is remembered). Phones and narrow windows keep the slide-over menu. */
 .navPinBtn{display:none}
@@ -7665,7 +7666,21 @@ const riderDetailsNode=$('tf'),riderDetailsCard=riderDetailsNode&&riderDetailsNo
 if(riderDetailsCard){riderDetailsCard.id='riderDetailsCard';$('riderDetailsContent').appendChild(riderDetailsCard)}
 function openSectionScreen(id,buttonId){const panel=$(id),button=$(buttonId);if(!panel)return;panel.style.display='flex';panel.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';if(button)button.setAttribute('aria-expanded','true');const close=panel.querySelector('.section-screen-heading button');if(close)close.focus()}
 function closeSectionScreen(id,buttonId){const panel=$(id),button=$(buttonId);if(!panel)return;panel.style.display='none';panel.setAttribute('aria-hidden','true');document.body.style.overflow='';if(button){button.setAttribute('aria-expanded','false');button.focus()}}
-function togglePerformanceReports(){toggleNavDrawer(false);const target=$('filterPanel');if(target)target.scrollIntoView({behavior:'smooth',block:'start'})}
+/* 2 Dec: "تقارير أداء" now opens its own page (it only scrolled to the filters before, which did nothing when already at the top). The report cards move into the panel while it is open and go back to the dashboard when it closes. */
+let PERF_REPORT_HOMES=[];
+function perfReportCards(){const out=[];PERFORMANCE_REPORT_IDS.forEach(id=>{const n=$(id),c=n&&n.closest('.card');if(c&&!out.includes(c))out.push(c)});return out}
+function openPerformanceReports(){
+ const host=$('performanceReportsContent');if(!host)return;
+ if(!PERF_REPORT_HOMES.length){perfReportCards().forEach(c=>{const m=document.createComment('perf-home');c.parentNode.insertBefore(m,c);PERF_REPORT_HOMES.push([c,m]);host.appendChild(c)})}
+ openSectionScreen('performanceReportsPanel','reportsB');
+ try{window.dispatchEvent(new Event('resize'))}catch(e){}
+}
+function closePerformanceReports(){
+ PERF_REPORT_HOMES.forEach(([c,m])=>{if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}});PERF_REPORT_HOMES=[];
+ closeSectionScreen('performanceReportsPanel','reportsB');
+ try{window.dispatchEvent(new Event('resize'))}catch(e){}
+}
+function togglePerformanceReports(){toggleNavDrawer(false);if($('performanceReportsPanel').style.display==='flex')closePerformanceReports();else openPerformanceReports()}
 $('reportsB').addEventListener('click',togglePerformanceReports);
 function toggleRiderDetails(){toggleNavDrawer(false);if($('riderDetailsPanel').style.display==='flex')closeRiderDetails();else openSectionScreen('riderDetailsPanel','riderDetailsB')}
 function closeRiderDetails(){closeSectionScreen('riderDetailsPanel','riderDetailsB')}
