@@ -7526,6 +7526,10 @@ function uploadPhoto(input){
  reader.readAsDataURL(file);
 }
 let SUP_MAP=null,SUP_MAP_MARKERS=[];
+// 2 Dec: street = OpenFreeMap (free, no key, vector = light and fast; Arabic labels where the data has them); satellite = Esri World Imagery raster (free, no key, needs attribution).
+const SUP_STREET='https://tiles.openfreemap.org/styles/bright';
+const SUP_SAT={version:8,sources:{esri:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics'}},layers:[{id:'esri',type:'raster',source:'esri'}]};
+function supArabicLabels(){try{const st=SUP_MAP.getStyle();if(!st||!st.layers||st.sources&&st.sources.esri)return;for(const l of st.layers){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{SUP_MAP.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ar'],['get','name']])}catch(e){}}}}catch(e){}}
 async function toggleSupMap(){
  const wrap=$('supMapWrap');
  if(wrap.style.display!=='none'){wrap.style.display='none';return}
@@ -7534,8 +7538,10 @@ async function toggleSupMap(){
   if(!SUP_MAP){
    if(!window.maplibregl){$('supMapStatus').textContent='تعذّر تحميل مكتبة الخريطة — اتأكد من النت';return}
    try{await maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',false)}catch(e){}
-   SUP_MAP=new maplibregl.Map({container:'supMapCanvas',style:'https://tiles.openfreemap.org/styles/bright',center:[30.8,30.0],zoom:9,attributionControl:true});
+   SUP_MAP=new maplibregl.Map({container:'supMapCanvas',style:SUP_STREET,center:[30.8,30.0],zoom:9,attributionControl:true});
    SUP_MAP.addControl(new maplibregl.NavigationControl(),'top-left');
+   SUP_MAP.on('style.load',supArabicLabels);
+   SUP_MAP.addControl({onAdd(m){const c=document.createElement('div');c.className='maplibregl-ctrl maplibregl-ctrl-group';const b=document.createElement('button');b.type='button';b.title='خريطة / قمر صناعي';b.textContent='🛰';b.style.cssText='font-size:16px;width:34px;height:34px';let sat=false;b.onclick=()=>{sat=!sat;m.setStyle(sat?SUP_SAT:SUP_STREET);b.textContent=sat?'🗺':'🛰'};c.appendChild(b);this._c=c;return c},onRemove(){this._c.remove()}},'top-left');
   }
   setTimeout(()=>SUP_MAP.resize(),100);
   loadSupMapPins();
@@ -7545,12 +7551,15 @@ var SUP_THUMB={};
 function supInitials(n){const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?').charAt(0)+(w[1]?w[1].charAt(0):'')).toUpperCase()}
 function supAvatarEl(g){
  const el=document.createElement('div');el.className='supAv';el.dataset.u=g.u;el.title=g.n||g.u;
- el.style.cssText='width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0006;background:#64748b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;cursor:pointer;overflow:hidden';
- el.textContent=supInitials(g.n||g.u);
+ el.style.cssText='position:relative;width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0006;background:#64748b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;cursor:pointer';
+ el.textContent='👤';
+ const chip=document.createElement('span');chip.className='supChip';chip.textContent=g.n||g.u;
+ chip.style.cssText='position:absolute;top:40px;left:50%;transform:translateX(-50%);max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:700;line-height:1.5;box-shadow:0 1px 4px #0004;pointer-events:none';
+ el.appendChild(chip);
  if(SUP_THUMB[g.u])supAvatarFill(el,SUP_THUMB[g.u]);
  return el;
 }
-function supAvatarFill(el,src){el.textContent='';const im=document.createElement('img');im.alt='';im.src=src;im.style.cssText='width:100%;height:100%;object-fit:cover;display:block';el.appendChild(im)}
+function supAvatarFill(el,src){el.textContent='';const im=document.createElement('img');im.alt='';im.src=src;im.style.cssText='width:100%;height:100%;object-fit:cover;display:block;border-radius:50%';el.appendChild(im)}
 function supThumb(src){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=64;const r=Math.max(64/i.width,64/i.height),w=i.width*r,h=i.height*r;c.getContext('2d').drawImage(i,(64-w)/2,(64-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.7))}catch(e){ok(src)}};i.onerror=()=>ok('');i.src=src})}
 async function supAvatarsLoad(){
  const users=[...new Set([...document.querySelectorAll('.supAv')].map(e=>e.dataset.u))];
@@ -7572,7 +7581,7 @@ async function loadSupMapPins(){
   const pts=[];const groups=[];
   for(const g of items){
    const lon=+g.lon,lat=+g.lat;if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)continue;
-   let group=groups.find(v=>Math.abs(v.lat-lat)<0.001&&Math.abs(v.lon-lon)<0.001);if(!group){group={lat,lon,count:0};groups.push(group)}const dup=group.count++;const offset=dup?[44*dup,0]:[0,0];
+   let group=groups.find(v=>Math.abs(v.lat-lat)<0.001&&Math.abs(v.lon-lon)<0.001);if(!group){group={lat,lon,count:0};groups.push(group)}const dup=group.count++;const offset=dup?[56*dup,0]:[0,0];
    const el=supAvatarEl(g);
    const audits=(window.LOGIN_AUDIT_ROWS||[]).filter(r=>String(r.username||'').trim().toLowerCase()===String(g.u||'').trim().toLowerCase());
    const lastTime=new Date(g.ts).toLocaleString('ar-EG',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
