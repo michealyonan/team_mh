@@ -368,8 +368,30 @@ async function getSessionUser(env, request) {
   // 'gm' (مدير عام): sees every region and supervisor. Inside the worker it carries every permission a
   // zone manager has (r='manager'); only the zone scoping differs, and a gm has no zone (s='').
   if (row.r === 'gm') return { u: row.u, n: row.n, r: 'manager', gm: true, s: '', token: row.token, email: row.email, phone: row.phone, channel: row.channel };
-  return { u: row.u, n: row.n, r: row.r, s: row.s, token: row.token, email: row.email, phone: row.phone, channel: row.channel };
+  const out = { u: row.u, n: row.n, r: row.r, s: row.s, token: row.token, email: row.email, phone: row.phone, channel: row.channel };
+  // 2 Dec (Micheal): a supervisor can't use the site until phone, photo and email are saved (first time only).
+  // Server-side: until complete every API call except the profile ones is refused (403 profile_incomplete, see the fetch wrapper).
+  if (row.r === 'sup') {
+    let complete = _profDone.has(row.u);
+    if (!complete) {
+      if (!row.email || !row.phone) out.hasPhoto = undefined;
+      else {
+        let l = 1; // a read error never locks anyone out
+        try { const pr = await env.DB.prepare('SELECT length(photo) AS l FROM users WHERE u=?').bind(row.u).first(); l = pr ? Number(pr.l || 0) : 1; } catch (e) { l = 1; }
+        out.hasPhoto = l > 0;
+        if (l > 0) { complete = true; _profDone.add(row.u); }
+      }
+      if (!complete) {
+        if (out.hasPhoto === undefined) { try { const pr = await env.DB.prepare('SELECT length(photo) AS l FROM users WHERE u=?').bind(row.u).first(); out.hasPhoto = !!(pr && Number(pr.l || 0) > 0); } catch (e) { out.hasPhoto = true; } }
+        const pth = new URL(request.url).pathname;
+        if (!PROFILE_GATE_ALLOW.includes(pth)) { try { request.__profileBlocked = true; } catch (e) {} return null; }
+      }
+    }
+  }
+  return out;
 }
+const _profDone = new Set();
+const PROFILE_GATE_ALLOW = ['/api/auth/me', '/api/auth/logout', '/api/auth/complete-contact', '/api/auth/profile/photo'];
 
 function cairoDay(ts) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts || Date.now()));
@@ -1291,7 +1313,7 @@ async function handleAuth(request, env, json, url) {
   const p = url.pathname;
   let body = request.method === 'POST' ? await request.json().catch(() => null) : null;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
-  const profile = (u) => ({ u: u.u, n: u.n, r: u.gm ? 'gm' : u.r, s: u.s, has_email: !!u.email, has_phone: !!u.phone, email: u.email || '', phone: u.phone || '', channel: u.channel || '' });
+  const profile = (u) => ({ u: u.u, n: u.n, r: u.gm ? 'gm' : u.r, s: u.s, has_email: !!u.email, has_phone: !!u.phone, has_photo: u.hasPhoto !== false, email: u.email || '', phone: u.phone || '', channel: u.channel || '' });
 
   // --- public ---
   if (p === '/api/auth/login' && request.method === 'POST') {
@@ -2949,7 +2971,14 @@ async function walkFormDirect({ formId, cookie, email, fields, probe }) {
 export default {
   async fetch(request, rawEnv, ctx) {
     // 27 Nov staging debug: surface uncaught errors as text instead of a bare 1101 page.
-    try { return await handleFetch(request, rawEnv, ctx); }
+    try {
+      const res = await handleFetch(request, rawEnv, ctx);
+      if (request.__profileBlocked && res.status === 401) {
+        const h = new Headers(res.headers); h.set('Content-Type', 'application/json');
+        return new Response(JSON.stringify({ error: 'profile_incomplete' }), { status: 403, headers: h });
+      }
+      return res;
+    }
     catch (e) { return new Response('WORKER_ERR ' + String((e && e.stack) || e).slice(0, 500), { status: 500 }); }
   },
   async scheduled(event, rawEnv, ctx) {

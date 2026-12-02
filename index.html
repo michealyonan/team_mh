@@ -1527,7 +1527,8 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
  </div>
 <div id="ccModal" style="display:none;position:fixed;inset:0;background:#000d;z-index:99;overflow:auto;padding:12px">
   <form class="lb card" style="max-width:420px;margin:12px auto" onsubmit="return false">
-   <div class="login-brand"><div class="login-logo">📇</div><h2>كمّل بياناتك</h2><div class="sub">الإدارة محتاجة رقم الواتساب والجيميل بتاعك - مرة واحدة بس، وأكواد الدخول هتوصلك عليهم</div></div>
+   <div class="login-brand"><div class="login-logo">📇</div><h2>كمّل بياناتك</h2><div class="sub">لازم تسجّل رقم الواتساب والجيميل وصورتك الشخصية قبل ما تفتح الموقع - مرة واحدة بس، وأكواد الدخول هتوصلك عليهم</div></div>
+   <div style="text-align:center;margin:6px 0"><img id="ccImg" alt="" style="display:none;width:84px;height:84px;border-radius:50%;object-fit:cover;margin:0 auto 6px"><div class="sub">الصورة الشخصية (إجباري)</div><label class="btn" style="display:inline-block;margin-top:6px;cursor:pointer">📷 اختار صورتك<input type="file" accept="image/*" style="display:none" onchange="ccPickPhoto(this)"></label></div>
    <label for="ccE">الجيميل</label><input id="ccE" type="email" inputmode="email" dir="ltr" placeholder="name@gmail.com" style="text-align:left" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)">
    <label for="ccP">رقم الواتساب</label><input id="ccP" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" style="text-align:left" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)">
    <label for="ccC">أكواد الدخول توصلني على</label><select id="ccC" disabled onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)"><option value="email" selected>الجيميل</option></select>
@@ -3852,7 +3853,7 @@ async function toggleTabHidden(tab){
   try{await api('/api/ui/tabs',{method:'POST',body:{hidden:HIDDEN_TABS}})}catch(e){alert('تعذّر حفظ الإخفاء: '+authErr(e));await loadHiddenTabs();applyHiddenTabs()}
 }
 
-const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if(x.r==='sup'&&(!x.has_email||!x.has_phone))showContactGate()}logDashboardOpen(x);
+const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if(x.r==='sup'&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
   const canViewSupervisorCharts=['admin','manager'].includes(x.r);
   $('supervisorPerformanceCard').style.display=canViewSupervisorCharts?'':'none';
   $('supervisorHoursCard').style.display=canViewSupervisorCharts?'':'none';
@@ -7278,12 +7279,40 @@ async function fillAnnounceTargets(){
   }
  }catch(e){}
 }
-function showContactGate(){$('ccModal').style.display=''}
+var CC_PHOTO='';
+function showContactGate(){
+ const m=$('ccModal');m.style.display='';
+ try{if(CUR){if(CUR.email&&!$('ccE').value)$('ccE').value=CUR.email;if(CUR.phone&&!$('ccP').value)$('ccP').value=CUR.phone}}catch(e){}
+ if(!window.__ccGuard){window.__ccGuard=setInterval(()=>{try{if(CUR&&CUR.r==='sup'&&(!CUR.has_email||!CUR.has_phone||CUR.has_photo===false)&&$('ccModal').style.display==='none')$('ccModal').style.display=''}catch(e){}},1000)}
+}
+function ccPickPhoto(input){
+ const file=input.files&&input.files[0];input.value='';if(!file)return;
+ const err=$('ccErr');err.textContent='';
+ const reader=new FileReader();
+ reader.onload=()=>{const img=new Image();
+  img.onload=()=>{
+   const size=256,scale=Math.min(1,size/Math.max(img.width,img.height));
+   const cv=document.createElement('canvas');cv.width=Math.round(img.width*scale);cv.height=Math.round(img.height*scale);
+   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+   let q=0.8,data=cv.toDataURL('image/jpeg',q);
+   while(data.length>170000&&q>0.3){q-=0.15;data=cv.toDataURL('image/jpeg',q)}
+   if(data.length>170000){err.textContent='الصورة كبيرة - جرب صورة أصغر';return}
+   CC_PHOTO=data;$('ccImg').src=data;$('ccImg').style.display='block';
+  };
+  img.onerror=()=>{err.textContent='الملف مش صورة صالحة'};
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+}
 async function submitContactGate(){
  const err=$('ccErr');err.textContent='';
+ const needPhoto=!(CUR&&CUR.has_photo!==false);
+ if(needPhoto&&!CC_PHOTO){err.textContent='لازم تختار صورتك الشخصية الأول';return}
  try{
+  if(CC_PHOTO)await api('/api/auth/profile/photo',{method:'POST',body:{photo:CC_PHOTO}});
   await api('/api/auth/complete-contact',{method:'POST',body:{email:$('ccE').value.trim(),phone:$('ccP').value.trim(),channel:$('ccC').value}});
-  if(window.CUR){CUR.has_email=true;CUR.has_phone=true}
+  if(CUR){CUR.has_email=true;CUR.has_phone=true;CUR.has_photo=true}
+  clearInterval(window.__ccGuard);window.__ccGuard=null;
   $('ccModal').style.display='none';loadNotifs(false);
  }catch(e){err.textContent=authErr(e)}
 }
