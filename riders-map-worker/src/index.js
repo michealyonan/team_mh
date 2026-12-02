@@ -367,11 +367,10 @@ async function getSessionUser(env, request) {
   }
   // 'gm' (مدير عام): sees every region and supervisor. Inside the worker it carries every permission a
   // zone manager has (r='manager'); only the zone scoping differs, and a gm has no zone (s='').
-  if (row.r === 'gm') return { u: row.u, n: row.n, r: 'manager', gm: true, s: '', token: row.token, email: row.email, phone: row.phone, channel: row.channel };
-  const out = { u: row.u, n: row.n, r: row.r, s: row.s, token: row.token, email: row.email, phone: row.phone, channel: row.channel };
+  const out = row.r === 'gm' ? { u: row.u, n: row.n, r: 'manager', gm: true, s: '', token: row.token, email: row.email, phone: row.phone, channel: row.channel } : { u: row.u, n: row.n, r: row.r, s: row.s, token: row.token, email: row.email, phone: row.phone, channel: row.channel };
   // 2 Dec (Micheal): a supervisor can't use the site until phone, photo and email are saved (first time only).
   // Server-side: until complete every API call except the profile ones is refused (403 profile_incomplete, see the fetch wrapper).
-  if (row.r === 'sup') {
+  if (row.r === 'sup' || row.r === 'manager' || row.r === 'gm') {
     let complete = _profDone.has(row.u);
     if (!complete) {
       if (!row.email || !row.phone) out.hasPhoto = undefined;
