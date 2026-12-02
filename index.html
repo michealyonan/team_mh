@@ -7,7 +7,7 @@ FORM: RTL operations console, preserving the existing dashboard content, control
 -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><script>if(location.hostname.endsWith("github.io")){location.replace("https://team-mh.michealuonanayad.workers.dev"+location.pathname.replace(/^\/team_mh/,"").replace(/index\.html$/,"")+location.search+location.hash)}</script>
 <script>try{localStorage.removeItem('pd_site_design');localStorage.removeItem('pd_site_design_off')}catch(e){}try{const st=localStorage.getItem('pd_site_theme');if(st)document.documentElement.dataset.stheme=st}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3809,7 +3809,7 @@ function scope(rows){if(!CUR||CUR.r==='admin'||CUR.gm)return rows;if(mgrSc())ret
 const TAB_DEFS=[['legal',['legalNavB','legalB']],['hiring',['hiringNavB','hiringB']],['shiftcmd',['shcB']],['chat',['chatB']],['riderDetails',['riderDetailsB']],['riderMap',['riderMapB']],['live',['liveB']],['booking',['bookingDashboardB']],['extend',['extB']],['manualAction',['manualActionB']],['brk',['brkB']],['reports',['reportsB']],['prices',['prB']],['pay',['payB']],['target',['tgB']],['zonePerf',['zpB']],['headcount',['hcB']],['company',['dedB']],['queries',['queriesB']],['whatsapp',['waB']],['users',['usrB']],['loginAudit',['loginAuditB']],['quota',['quotaB']],['theme',['themeB']]];
 let HIDDEN_TABS=[];
 let TAB_ORDER=[];
-async function loadHiddenTabs(){try{const d=await api('/api/ui/tabs');HIDDEN_TABS=Array.isArray(d.hidden)?d.hidden:[];TAB_ORDER=Array.isArray(d.order)?d.order:[]}catch(e){HIDDEN_TABS=[];TAB_ORDER=[]}}
+async function loadHiddenTabs(){try{const d=await api('/api/ui/tabs');HIDDEN_TABS=Array.isArray(d.hidden)?d.hidden:[];TAB_ORDER=Array.isArray(d.order)?d.order:[]}catch(e){/* fail CLOSED (2 Dec): if the setting can't be read, hide the admin-hidden tabs for non-admins instead of showing everything */HIDDEN_TABS=['shiftcmd','riderMap','legal','live'];TAB_ORDER=[];setTimeout(()=>{loadHiddenTabs().then(()=>{try{applyHiddenTabs();renderLive()}catch(x){}})},4000)}}
 function applyHiddenTabs(){
   const adm=!!CUR&&CUR.r==='admin';
   for(const [tab,ids] of TAB_DEFS){

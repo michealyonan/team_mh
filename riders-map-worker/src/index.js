@@ -3674,7 +3674,7 @@ async function handleFetch(request, rawEnv, ctx) {
 
     if (url.pathname === '/api/riders' && request.method === 'GET') {
       const okMapToken = env.MAP_VIEW_TOKEN && safeEqual(request.headers.get('Authorization') || '', `Bearer ${env.MAP_VIEW_TOKEN}`);
-      if (!okMapToken && !await getSessionUser(env, request)) return json({ error: 'unauthorized' }, 401);
+      if (!okMapToken) { const mu = await getSessionUser(env, request); if (!mu) return json({ error: 'unauthorized' }, 401); if (tabBlockedFor(await getHiddenTabs(env), 'riderMap', mu)) return json({ error: 'tab_hidden' }, 403); }
       if (await isMapPaused(env)) return json({ paused: true, updated_at: null, riders: [] });
       const response = await hub.fetch('https://rider-map.internal/snapshot');
       return json(await response.json());
@@ -3952,7 +3952,7 @@ async function handleFetch(request, rawEnv, ctx) {
 
     if (url.pathname === '/api/ws-ticket' && request.method === 'POST') {
       const okMapToken = env.MAP_VIEW_TOKEN && safeEqual(request.headers.get('Authorization') || '', `Bearer ${env.MAP_VIEW_TOKEN}`);
-      if (!okMapToken && !await getSessionUser(env, request)) return json({ error: 'unauthorized' }, 401);
+      if (!okMapToken) { const mu = await getSessionUser(env, request); if (!mu) return json({ error: 'unauthorized' }, 401); if (tabBlockedFor(await getHiddenTabs(env), 'riderMap', mu)) return json({ error: 'tab_hidden' }, 403); }
       if (await isMapPaused(env)) return json({ paused: true });
       const ticket = `${crypto.randomUUID()}${crypto.randomUUID()}`;
       const response = await hub.fetch('https://rider-map.internal/ticket', {
