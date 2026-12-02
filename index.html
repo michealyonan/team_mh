@@ -1392,6 +1392,29 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
  .lg-tag{color:#94a3b8;font-size:15px}
 }
 </style>
+<style id="navDockCss">
+/* 2 Dec preview: optional pinned sidebar (desktop >=1100px only, OFF by default; the 📌 button in the menu turns it on/off and the choice is remembered). Phones and narrow windows keep the slide-over menu. */
+.navPinBtn{display:none}
+@media(min-width:1100px){
+ .navPinBtn{display:inline-flex}
+ html.navDock:not(.lg-open) body:not(.legal-mode) #navDrawerBackdrop{display:flex!important;position:fixed;top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;left:auto;right:0;width:236px;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none;z-index:70}
+ html[dir="ltr"].navDock:not(.lg-open) body:not(.legal-mode) #navDrawerBackdrop{right:auto;left:0}
+ html.navDock #navDrawer{pointer-events:auto;width:100%;height:calc(100% - 16px);margin:8px!important;animation:none}
+ html.navDock #navDrawer.collapsed{width:82px}
+ html.navDock:not(.lg-open):has(#navDrawer.collapsed) body:not(.legal-mode) #navDrawerBackdrop{width:98px}
+ html.navDock #navDrawer .nav-drawer-heading{flex-wrap:wrap;gap:6px}
+ html.navDock #navDrawer .nav-drawer-heading h2{font-size:14px;flex:1 1 100%;order:2;margin:0}
+ html.navDock #navDrawer .nav-drawer-heading>div{order:1;margin-inline-start:auto}
+ html.navDock #navDrawer.collapsed{overflow-x:hidden}
+ html.navDock #navDrawer .nav-drawer-heading button{min-height:34px;padding:4px 10px}
+ html.navDock:not(.lg-open) body:not(.legal-mode){padding-inline-start:252px}
+ html.navDock:not(.lg-open):has(#navDrawer.collapsed) body:not(.legal-mode){padding-inline-start:98px}
+ html.navDock #navMenuToggle{display:none!important}
+ html.navDock #navDrawer .nav-drawer-heading button[aria-label="إغلاق القائمة"]{display:none}
+ html.navDock #navDrawer .nav-drawer-links .btn{min-height:42px;padding:8px 12px;font-size:13px}
+ html.navDock #navPin{background:rgba(56,189,248,.28);border-color:#38bdf8}
+}
+</style>
 <style id="lgDesk">
 /* 2 Dec: desktop / Windows app login (>=992px): ONE centered card, logo above it, the themed background fills the whole window (no half empty panel). Mobile (<992px) untouched. */
 @media(min-width:992px){
@@ -1419,7 +1442,7 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
  </div></div></header>
 <div id="navDrawerBackdrop" class="nav-drawer-backdrop" hidden onclick="if(event.target===this)toggleNavDrawer(false)">
  <aside id="navDrawer" class="nav-drawer" role="dialog" aria-modal="true" aria-labelledby="navDrawerTitle" dir="rtl">
-  <div class="nav-drawer-heading"><h2 id="navDrawerTitle">☰ أقسام لوحة التحكم</h2><div style="display:flex;gap:6px"><button class="btn" id="navCollapse" type="button" aria-label="طي القائمة" aria-pressed="false" onclick="toggleNavRail()">⇤</button><button class="btn" type="button" aria-label="إغلاق القائمة" onclick="toggleNavDrawer(false)">✕</button></div></div>
+  <div class="nav-drawer-heading"><h2 id="navDrawerTitle">☰ أقسام لوحة التحكم</h2><div style="display:flex;gap:6px"><button class="btn navPinBtn" id="navPin" type="button" aria-label="تثبيت القائمة على الجنب" aria-pressed="false" title="تثبيت القائمة على الجنب" onclick="toggleNavDock()">📌</button><button class="btn" id="navCollapse" type="button" aria-label="طي القائمة" aria-pressed="false" onclick="toggleNavRail()">⇤</button><button class="btn" type="button" aria-label="إغلاق القائمة" onclick="toggleNavDrawer(false)">✕</button></div></div>
   <div id="viewerBar" style="display:none;margin-bottom:10px"><div class="sub" style="margin-bottom:4px">👁 بتشوف لوحة المشرف:</div><select id="viewerSwitch" style="width:100%;min-height:42px"></select></div>
   <div class="nav-search"><input id="navSearch" placeholder="🔎 دوّر على قسم…" oninput="syncNavGroups()"></div>
   <nav class="nav-drawer-links" aria-label="أقسام لوحة التحكم">
@@ -7629,7 +7652,10 @@ function toggleNavDrawer(open){
   if(open){syncNavGroups();const first=backdrop.querySelector('.nav-drawer-heading button');if(first)first.focus()}
   else toggle.focus();
 }
-$('navDrawer').addEventListener('click',event=>{if(event.target.closest('.nav-drawer-links .btn'))toggleNavDrawer(false)});
+
+function toggleNavDock(force){const on=typeof force==='boolean'?force:!document.documentElement.classList.contains('navDock');document.documentElement.classList.toggle('navDock',on);const b=$('navPin');if(b)b.setAttribute('aria-pressed',String(on));try{localStorage.setItem('navDock',on?'1':'')}catch(e){}if(on){const bd=$('navDrawerBackdrop');if(bd&&!bd.hidden)toggleNavDrawer(false)}}
+try{if(/[?&]dock=1/.test(location.search))localStorage.setItem('navDock','1');if(/[?&]dock=0/.test(location.search))localStorage.setItem('navDock','');if(localStorage.getItem('navDock')==='1'){document.documentElement.classList.add('navDock');const b=$('navPin');if(b)b.setAttribute('aria-pressed','true')}}catch(e){}
+$('navDrawer').addEventListener('click',event=>{if(document.documentElement.classList.contains('navDock')&&matchMedia('(min-width:1100px)').matches)return;if(event.target.closest('.nav-drawer-links .btn'))toggleNavDrawer(false)});
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if($('riderDetailsPanel').style.display==='flex')closeRiderDetails();else if($('performanceReportsPanel').style.display==='flex')closePerformanceReports();else if(!$('navDrawerBackdrop').hidden)toggleNavDrawer(false)});
 const PERFORMANCE_REPORT_IDS=['top','bot','lo1','zeroOrders','lo2','lo3','ch5'];
 PERFORMANCE_REPORT_IDS.forEach(id=>{const node=$(id),card=node&&node.closest('.card');if(card)card.classList.remove('performance-report-card')});
