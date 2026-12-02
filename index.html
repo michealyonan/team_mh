@@ -1394,31 +1394,42 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
 </style>
 <style>#performanceReportsPanel{overflow-x:hidden!important}#performanceReportsContent>*{min-width:0}</style>
 <style id="navDockCss">
-.nav-drawer:not(.collapsed){width:min(262px,84vw)!important}
-.nav-drawer-heading{flex-wrap:wrap}
-.nav-drawer-heading h2{flex:1 1 100%;order:2;margin:0;font-size:15px}
-.nav-drawer-heading>div{order:1;margin-inline-start:auto}
+/* 2 Dec: compact 2-column sections menu so the whole list fits without scrolling (Micheal) */
+.nav-drawer:not(.collapsed){width:min(350px,94vw)!important;height:calc(100% - 16px)!important;margin-top:8px!important;margin-bottom:8px!important;padding:8px!important}
+.nav-drawer:not(.collapsed) .nav-drawer-heading{padding:0 2px 3px;margin-bottom:3px}
+.nav-drawer:not(.collapsed) .nav-drawer-heading h2{font-size:14px}
+.nav-drawer:not(.collapsed) .nav-search input{min-height:32px!important;padding:4px 10px;font-size:12px}
+.nav-drawer:not(.collapsed) #viewerBar{margin-bottom:4px!important}
+.nav-drawer:not(.collapsed) .nav-group{margin-bottom:2px;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.nav-drawer:not(.collapsed) .nav-group-title{grid-column:1/-1;font-size:11px;margin:1px 2px 0;opacity:.8}
+.nav-drawer:not(.collapsed) .nav-drawer-links .btn{min-height:33px;padding:3px 6px;font-size:11.5px;border-radius:10px;line-height:1.2;display:flex;align-items:center;gap:3px}
+.nav-drawer:not(.collapsed) .nav-drawer-links .btn[style*="display:none"]{display:none}
+.nav-drawer:not(.collapsed) .nav-drawer-links .btn::after{display:none}
+.nav-drawer:not(.collapsed) .nav-drawer-links .btn:has(.tab-eye){padding-inline-end:26px}
+.nav-drawer:not(.collapsed) .nav-drawer-links .btn .tab-eye{font-size:11px;padding:0 2px;inset-inline-end:5px}
+.nav-drawer:not(.collapsed) .nav-drawer-links .btn .nav-lb{white-space:normal;overflow-wrap:anywhere}
+.nav-drawer-heading h2{flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-drawer-heading>div{margin-inline-start:auto}
 .nav-drawer-links .btn{padding-inline-end:34px}
 .nav-drawer-links .btn::after{inset-inline-end:11px}
 /* 2 Dec preview: optional pinned sidebar (desktop >=1100px only, OFF by default; the 📌 button in the menu turns it on/off and the choice is remembered). Phones and narrow windows keep the slide-over menu. */
 .navPinBtn{display:none}
 @media(min-width:1100px){
  .navPinBtn{display:inline-flex}
- html.navDock:not(.lg-open) body:not(.legal-mode) #navDrawerBackdrop{display:flex!important;position:fixed;top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;left:auto;right:0;width:236px;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none;z-index:70}
+ html.navDock:not(.lg-open) body:not(.legal-mode) #navDrawerBackdrop{display:flex!important;position:fixed;top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;left:auto;right:0;width:352px;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none;z-index:70}
  html[dir="ltr"].navDock:not(.lg-open) body:not(.legal-mode) #navDrawerBackdrop{right:auto;left:0}
  html.navDock #navDrawer{pointer-events:auto;width:100%;height:calc(100% - 16px);margin:8px!important;animation:none}
  html.navDock #navDrawer.collapsed{width:82px}
  html.navDock:not(.lg-open):has(#navDrawer.collapsed) body:not(.legal-mode) #navDrawerBackdrop{width:98px}
- html.navDock #navDrawer .nav-drawer-heading{flex-wrap:wrap;gap:6px}
- html.navDock #navDrawer .nav-drawer-heading h2{font-size:14px;flex:1 1 100%;order:2;margin:0}
- html.navDock #navDrawer .nav-drawer-heading>div{order:1;margin-inline-start:auto}
+ html.navDock #navDrawer .nav-drawer-heading{gap:6px}
+ html.navDock #navDrawer .nav-drawer-heading h2{font-size:14px;margin:0}
+ html.navDock #navDrawer .nav-drawer-heading>div{margin-inline-start:auto}
  html.navDock #navDrawer.collapsed{overflow-x:hidden}
  html.navDock #navDrawer .nav-drawer-heading button{min-height:34px;padding:4px 10px}
- html.navDock:not(.lg-open) body:not(.legal-mode){padding-inline-start:252px}
+ html.navDock:not(.lg-open) body:not(.legal-mode){padding-inline-start:368px}
  html.navDock:not(.lg-open):has(#navDrawer.collapsed) body:not(.legal-mode){padding-inline-start:98px}
  html.navDock #navMenuToggle{display:none!important}
  html.navDock #navDrawer .nav-drawer-heading button[aria-label="إغلاق القائمة"]{display:none}
- html.navDock #navDrawer .nav-drawer-links .btn{min-height:42px;padding:8px 12px;font-size:13px}
  html.navDock #navPin{background:rgba(56,189,248,.28);border-color:#38bdf8}
 }
 </style>
