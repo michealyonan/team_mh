@@ -1582,7 +1582,7 @@ async function handleAuth(request, env, json, url) {
     if (!admin || admin.r !== 'admin') return json({ error: 'unauthorized' }, 401);
 
     if (p === '/api/auth/admin/users' && request.method === 'GET') {
-      const rows = await env.DB.prepare('SELECT u,n,r,s,email,phone,channel,status FROM users ORDER BY r, u').all();
+      const rows = await env.DB.prepare('SELECT u,n,r,s,email,phone,channel,status, (CASE WHEN photo IS NOT NULL AND length(photo)>0 THEN 1 ELSE 0 END) AS hp FROM users ORDER BY r, u').all();
       const list = rows.results || [];
       try {
         await ensureUserScope(env);
