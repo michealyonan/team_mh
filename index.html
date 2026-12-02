@@ -1537,7 +1537,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div style="text-align:center;margin:6px 0"><img id="ccImg" alt="" style="display:none;width:84px;height:84px;border-radius:50%;object-fit:cover;margin:0 auto 6px"><div class="sub">الصورة الشخصية (إجباري)</div><label class="btn" style="display:inline-block;margin-top:6px;cursor:pointer">📷 اختار صورتك<input type="file" accept="image/*" style="display:none" onchange="ccPickPhoto(this)"></label></div>
    <label for="ccE">الجيميل</label><input id="ccE" type="email" inputmode="email" dir="ltr" placeholder="name@gmail.com" style="text-align:left" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)">
    <label for="ccP">رقم الواتساب</label><input id="ccP" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" style="text-align:left" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)">
-   <label for="ccC">أكواد الدخول توصلني على</label><select id="ccC" disabled onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)"><option value="email" selected>الجيميل</option></select>
+   <label for="ccC" style="display:none">أكواد الدخول توصلني على</label><select id="ccC" disabled style="display:none" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)"><option value="email" selected>الجيميل</option></select>
    <div id="ccErr" role="alert" style="color:#f87171;font-size:13px"></div>
    <button class="btn pr" id="ccB" style="min-height:46px" onclick="submitContactGate()">حفظ ودخول ←</button>
   </form>
