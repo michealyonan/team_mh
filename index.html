@@ -4196,6 +4196,9 @@ $('aprGo').onclick=async()=>{if(!APR_U)return;const u2=APR_U,r=$('aprR').value,s
 $('usrB').onclick=async()=>{if(!CUR||CUR.r!=='admin')return;$('um').style.display='block';await refreshUsers();sc();ru();renderRecoveries();renderRegs()};
 // 📊 تقارير المشرفين (Micheal 25 Nov): أدمن بس — إرسال Excel لكل مشرف على إيميله بمناديبه بس (التقييد على السيرفر)
 let SUPREP_LAST=[],SUPREP_SEL=new Set();
+let SUPREP_MISSING=[];
+function supRepMissingCsv(){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['اسم المشرف','الحالة','عدد المناديب'],...SUPREP_MISSING.map(x=>[x.sup,x.kind,x.riders==null?'':x.riders])],csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='supervisors_without_account.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function supRepMissingCopy(){const t=SUPREP_MISSING.map(x=>x.sup+(x.riders!=null?'\t'+x.riders:'')).join('\n');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>alert('اتنسخت '+SUPREP_MISSING.length+' اسم'),()=>alert(t));else alert(t)}
 function supRepTypes(){const t=[];if($('srPerf').checked)t.push('perf');if($('srWallets').checked)t.push('wallets');if($('srContracts').checked)t.push('contracts');if($('srDeductions').checked)t.push('deductions');if($('srBooking').checked)t.push('booking');if($('srPay').checked)t.push('payout');return t}
 function supRepDates(){return{d1:$('srD1').value,d2:$('srD2').value}}
 function supRepSyncDates(){const on=$('srPerf').checked;let nt=$('srDateNote');if(!nt){nt=document.createElement('div');nt.id='srDateNote';nt.className='sub';nt.style.margin='4px 0';nt.style.flexBasis='100%';$('srDatesWrap').appendChild(nt)}nt.textContent='📅 الفترة بتأثر على «أداء المناديب» بس. المحافظ والعقود حالة حالية ومش بتتأثر بالتاريخ.';$('srDatesWrap').style.display=on?'':'none';$('srD1').disabled=$('srD2').disabled=!on}
@@ -4248,8 +4251,11 @@ function supRepRenderResults(d,dry){
     h+=supRepSection('✅ اتبعت',SUPREP_LAST,x=>'<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center"><span><b>'+esc(x.sup)+'</b> <span class="sub">'+esc(x.email||'')+' · '+NF(x.riders)+' مندوب</span></span><button class="btn" type="button" onclick="supRepDownload(SUPREP_LAST['+SUPREP_LAST.indexOf(x)+'].sup)">⬇ تحميل الملف</button></div>');
   }
   h+=supRepSection('⚠️ حسابات من غير إيميل مسجل (اتخطّت)',(d.noEmail||[]),x=>'<div>• <b>'+esc(x.sup)+'</b> <span class="sub">('+esc(x.u)+')</span></div>');
-  h+=supRepSection('⚠️ مشرفين في الشيت ملهمش حساب مطابق على الموقع (اتخطّوا)',(d.noAccount||[]),x=>'<div>• '+esc(x)+'</div>');
-  h+=supRepSection('⚠️ أسماء مطابقة لأكتر من حساب (اتخطّت لحد ما تتظبط)',(d.ambiguous||[]),x=>'<div>• '+esc(x)+'</div>');
+  const rc=d.riderCounts||{},rcN=x=>rc[x]!==undefined?' <span class="sub">· '+NF(rc[x])+' مندوب</span>':'';
+  SUPREP_MISSING=[...(d.noAccount||[]).map(x=>({sup:x,kind:'من غير حساب',riders:rc[x]})),...(d.ambiguous||[]).map(x=>({sup:x,kind:'اسم متكرر في أكتر من حساب',riders:rc[x]}))].sort((a,b)=>(b.riders||0)-(a.riders||0));
+  if(SUPREP_MISSING.length)h+='<div class="row" style="gap:8px;margin:8px 0"><button class="btn" type="button" onclick="supRepMissingCsv()">⬇ تحميل قايمة المشرفين من غير حساب (Excel/CSV)</button><button class="btn" type="button" onclick="supRepMissingCopy()">📋 نسخ الأسماء</button></div>';
+  h+=supRepSection('⚠️ مشرفين في الشيت ملهمش حساب مطابق على الموقع (اتخطّوا)',(d.noAccount||[]).slice().sort((a,b)=>(rc[b]||0)-(rc[a]||0)),x=>'<div>• '+esc(x)+rcN(x)+'</div>');
+  h+=supRepSection('⚠️ أسماء مطابقة لأكتر من حساب (اتخطّت لحد ما تتظبط)',(d.ambiguous||[]),x=>'<div>• '+esc(x)+rcN(x)+'</div>');
   h+=supRepSection('❌ فشل الإرسال',(d.failed||[]),x=>'<div>• <b>'+esc(x.sup)+'</b> <span class="sub">'+esc(x.email||'')+' — '+esc(x.error||'')+'</span></div>');
   if(dry&&!SUPREP_LAST.length&&!(d.noAccount||[]).length){
     const ty=d.types||[],hasPerf=ty.includes('perf'),hcT=ty.some(t=>t==='wallets'||t==='contracts');

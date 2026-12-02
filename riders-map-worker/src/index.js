@@ -3400,6 +3400,7 @@ async function handleFetch(request, rawEnv, ctx) {
           ok: true, day: d2, d1, d2, types, dryRun: !!body.dryRun, latestDay: assembled.latestDay, only: onlyKey || undefined, perfRows: assembled.perfRowCount, hcRows: assembled.hcRowCount, hcWithSup: assembled.hcSupCount,
           ready,
           sent, failed, noEmail, noAccount, ambiguous,
+          riderCounts: (() => { const o = {}; for (const f of files.values()) if (noAccount.includes(f.name) || ambiguous.includes(f.name)) o[f.name] = f.riders; return o; })(),
           supCount: files.size,
         });
       } catch (e) {
