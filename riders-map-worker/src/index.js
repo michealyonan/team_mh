@@ -2200,6 +2200,8 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       if (id) hcRowCount++;
       if (!id || !s) continue;
       hcSupCount++;
+      // 2 Dec (Micheal): تقرير المحافظ لوحده — اللي محفظته صفر (أو أقل) ميتبعتش، ولو مفيش عند المشرف مندوب محفظته فوق الصفر المشرف يتخطى خالص
+      if (types.length === 1 && types[0] === 'wallets' && !((parseFloat(String(r[10] || '0').replace(/,/g, '')) || 0) > 0)) continue;
       group(s).hc.push({ id, n: String(r[1] || '').trim(), bt: String(r[2] || '').trim(), st: String(r[5] || '').trim(), e: String(r[7] || '').trim(), w: parseFloat(String(r[10] || '0').replace(/,/g, '')) || 0, hw: r[11] === 'W1' ? true : r[11] === 'W0' ? false : undefined });
     }
   })());
@@ -2258,7 +2260,7 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       });
     }
     if (types.includes('wallets')) {
-      const list = g.hc.filter(x => x.hw !== false).sort((x, y) => x.w - y.w);
+      const list = g.hc.filter(x => x.hw !== false && x.w > 0).sort((x, y) => x.w - y.w);
       sheets.push({
         name: REPORT_TYPES.wallets,
         headers: list.some(x => x.st || x.bt) ? ['الكود', 'الاسم', 'الحالة', 'الباتش', 'المحفظة'] : ['الكود', 'الاسم', 'المحفظة'],
