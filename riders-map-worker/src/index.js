@@ -1291,7 +1291,7 @@ async function handleAuth(request, env, json, url) {
   const p = url.pathname;
   let body = request.method === 'POST' ? await request.json().catch(() => null) : null;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
-  const profile = (u) => ({ u: u.u, n: u.n, r: u.r, s: u.s, has_email: !!u.email, has_phone: !!u.phone, email: u.email || '', phone: u.phone || '', channel: u.channel || '' });
+  const profile = (u) => ({ u: u.u, n: u.n, r: u.gm ? 'gm' : u.r, s: u.s, has_email: !!u.email, has_phone: !!u.phone, email: u.email || '', phone: u.phone || '', channel: u.channel || '' });
 
   // --- public ---
   if (p === '/api/auth/login' && request.method === 'POST') {
