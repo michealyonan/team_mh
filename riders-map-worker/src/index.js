@@ -2261,8 +2261,8 @@ async function repAssemble(env, types, d1, d2, want, trace) {
       const list = g.hc.filter(x => x.hw !== false).sort((x, y) => x.w - y.w);
       sheets.push({
         name: REPORT_TYPES.wallets,
-        headers: ['الكود', 'الاسم', 'الحالة', 'الباتش', 'المحفظة'],
-        rows: list.map(x => [x.id, x.n, x.st, x.bt, Math.round(x.w * 100) / 100]),
+        headers: list.some(x => x.st || x.bt) ? ['الكود', 'الاسم', 'الحالة', 'الباتش', 'المحفظة'] : ['الكود', 'الاسم', 'المحفظة'],
+        rows: list.map(x => list.some(y => y.st || y.bt) ? [x.id, x.n, x.st, x.bt, Math.round(x.w * 100) / 100] : [x.id, x.n, Math.round(x.w * 100) / 100]),
       });
     }
     if (types.includes('contracts')) {
