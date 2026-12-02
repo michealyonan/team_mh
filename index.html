@@ -1393,6 +1393,17 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
 }
 </style>
 <style>#performanceReportsPanel{overflow-x:hidden!important}#performanceReportsContent>*{min-width:0}</style>
+<style id="perfPageCss">
+.perf-card-hidden{display:none!important}
+#performanceReportsContent>#filterPanel,#performanceReportsContent>#dailyHistoryCard{grid-column:1/-1!important}
+#dailyHistoryCard{min-width:0;overflow:hidden}
+#dailyHistoryCard>.row{flex-wrap:wrap;gap:8px}
+#dailyHistoryCard>.row>span{flex-wrap:wrap;margin-inline-start:0!important;max-width:100%}
+#dailyHistoryCard .chip{flex:0 0 auto}
+#dailyHistoryCard .cw{max-width:100%;min-width:0;overflow:hidden}
+#dailyHistoryCard canvas{max-width:100%!important}
+@media(max-width:699px){#dailyHistoryCard>.row>span{width:100%}#dailyHistoryCard .chip{padding:6px 9px;font-size:12px}}
+</style>
 <style id="lgDesk">
 /* 2 Dec: desktop / Windows app login (>=992px): ONE centered card, logo above it, the themed background fills the whole window (no half empty panel). Mobile (<992px) untouched. */
 @media(min-width:992px){
@@ -7643,14 +7654,16 @@ function closeSectionScreen(id,buttonId){const panel=$(id),button=$(buttonId);if
 /* 2 Dec: "تقارير أداء" now opens its own page (it only scrolled to the filters before, which did nothing when already at the top). The report cards move into the panel while it is open and go back to the dashboard when it closes. */
 let PERF_REPORT_HOMES=[];
 function perfReportCards(){const out=[];PERFORMANCE_REPORT_IDS.forEach(id=>{const n=$(id),c=n&&n.closest('.card');if(c&&!out.includes(c))out.push(c)});return out}
+perfReportCards().forEach(c=>c.classList.add('perf-card-hidden'));/* 3 Dec: these 7 report cards live only in the تقارير أداء page now (hidden on the main dashboard, nothing deleted) */
 function openPerformanceReports(){
  const host=$('performanceReportsContent');if(!host)return;
- if(!PERF_REPORT_HOMES.length){perfReportCards().forEach(c=>{const m=document.createComment('perf-home');c.parentNode.insertBefore(m,c);PERF_REPORT_HOMES.push([c,m]);host.appendChild(c)})}
+ if(!PERF_REPORT_HOMES.length){const fp=$('filterPanel');const list=(fp?[fp]:[]).concat(perfReportCards());list.forEach(c=>{const m=document.createComment('perf-home');c.parentNode.insertBefore(m,c);PERF_REPORT_HOMES.push([c,m]);c.classList.remove('perf-card-hidden');host.appendChild(c)})}
  openSectionScreen('performanceReportsPanel','reportsB');
+ try{const cfg=DEFERRED_CHARTS.get('ch5');if(cfg){DEFERRED_CHARTS.delete('ch5');draw('ch5',cfg,true)}}catch(e){}
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
 function closePerformanceReports(){
- PERF_REPORT_HOMES.forEach(([c,m])=>{if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}});PERF_REPORT_HOMES=[];
+ PERF_REPORT_HOMES.forEach(([c,m])=>{if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}if(c.id!=='filterPanel')c.classList.add('perf-card-hidden')});PERF_REPORT_HOMES=[];
  closeSectionScreen('performanceReportsPanel','reportsB');
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
