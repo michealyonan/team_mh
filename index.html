@@ -2961,6 +2961,8 @@ function setSel(id,list,all){
   }
 }
 function fillOpts(){
+  // 2 Dec (Micheal): an area manager (or supervisor) only sees the zone groups that contain his own data; admin, GM and monitors see all.
+  try{const scoped=CUR&&!CUR.gm&&['manager','sup'].includes(CUR.r);setSel('mainZoneGroup',Object.keys(TG_ZONE_GROUPS).filter(g=>!scoped||ROWS.some(r=>tgGroupHasZone(g,r.z))),'كل المجموعات')}catch(e){}
   const managers=filterValues('fm'),zones=filterValues('fz'),groups=filterValues('mainZoneGroup');
   // 25 Nov (Micheal 13774071): picking a zone narrows the manager list to that
   // zone's managers (supervisors already narrowed). Picked managers stay visible.
