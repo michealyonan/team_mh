@@ -1706,7 +1706,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
 <div id="um" style="display:none;position:fixed;inset:0;background:#000c;z-index:70;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:820px;margin:auto"><div class="row"><h3 style="margin:0">👥 إدارة المستخدمين</h3><button class="btn" style="margin-inline-start:auto" onclick="$('um').style.display='none'">✕</button></div>
 <div class="fm"><input id="nu" placeholder="اسم المستخدم" autocapitalize="off"><input id="nn" placeholder="الاسم الظاهر"><select id="nr"><option value="legal">شئون قانونية</option><option value="sup">مشرف</option><option value="manager">مدير منطقة</option><option value="gm">مدير عام</option><option value="monitor">مشرف متابعة</option><option value="viewer">مشاهد (عدة مشرفين)</option><option value="admin">أدمن</option></select><select id="nz" title="فلتر بالمنطقة"></select><select id="ns"></select><input id="np" type="text" placeholder="كلمة المرور (فاضية = تفضل زي ما هي)"><input id="ne" type="text" placeholder="الإيميل (لتقارير المشرفين — فاضي = من غير)" autocapitalize="off"><button class="btn pr" id="na">➕ إضافة / تحديث</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pr" type="button" onclick="openContacts()">📇 دليل الاتصالات</button><button class="btn" type="button" onclick="copyContacts()">📋 نسخ كل الأرقام والإيميلات</button><button class="btn" type="button" id="recB" onclick="toggleRec()">🆘 طلبات استرجاع كلمة المرور</button></div><input id="us" placeholder="🔍 ابحث بالمشرف أو الاسم أو المستخدم أو المنطقة..." style="width:100%;margin:10px 0"><div class="tw rt3" style="max-height:45vh"><table style="min-width:600px"><thead><tr><th>الاسم</th><th>المستخدم</th><th>الدور</th><th>مرتبط بـ</th><th>كلمة المرور</th><th></th></tr></thead><tbody id="ut"></tbody></table></div>
-<div id="regWrap" style="margin:12px 0;display:none"><h4 style="margin:6px 0">🆕 طلبات تفعيل الحسابات</h4><div id="regList" class="sub">مفيش طلبات معلّقة</div></div><div id="recWrap" style="margin:12px 0;display:none"><h4 style="margin:6px 0">🆘 طلبات استرجاع كلمة المرور</h4><div id="recList" class="sub">مفيش طلبات معلّقة</div></div><div class="sub" id="gst" style="margin:10px 0 4px;font-weight:700"></div><button class="btn pr" id="downloadUpdated">⬇️ تحميل نسخة احتياطية من المستخدمين</button> <button class="btn" id="nx">📥 تحميل ملف اليوزرات والباسوردات</button> <button class="btn" id="exportSupervisors">⬇️ تحميل أسماء المشرفين</button></div></div>
+<div id="noAccWrap" style="margin:12px 0"><div class="row" style="gap:8px;flex-wrap:wrap"><h4 style="margin:6px 0">🧩 مشرفين من غير حساب</h4><button class="btn" type="button" style="margin-inline-start:auto" onclick="noAccRender()">🔄 تحديث</button><button class="btn" type="button" onclick="noAccCsv()">⬇ تحميل (CSV)</button></div><div id="noAccList" class="sub">—</div></div><div id="regWrap" style="margin:12px 0;display:none"><h4 style="margin:6px 0">🆕 طلبات تفعيل الحسابات</h4><div id="regList" class="sub">مفيش طلبات معلّقة</div></div><div id="recWrap" style="margin:12px 0;display:none"><h4 style="margin:6px 0">🆘 طلبات استرجاع كلمة المرور</h4><div id="recList" class="sub">مفيش طلبات معلّقة</div></div><div class="sub" id="gst" style="margin:10px 0 4px;font-weight:700"></div><button class="btn pr" id="downloadUpdated">⬇️ تحميل نسخة احتياطية من المستخدمين</button> <button class="btn" id="nx">📥 تحميل ملف اليوزرات والباسوردات</button> <button class="btn" id="exportSupervisors">⬇️ تحميل أسماء المشرفين</button></div></div>
 <div id="supRepModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:70;overflow:auto;padding:12px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:640px;margin:auto"><div class="row"><h3 style="margin:0">📊 تقارير المشرفين</h3><button class="btn" style="margin-inline-start:auto" onclick="$('supRepModal').style.display='none'">✕</button></div>
 <div class="sub" style="margin:6px 0">اختار نوع التقرير واليوم، والموقع هيبعت لكل مشرف إيميل فيه ملف إكسل ببيانات <b>مناديبه بس</b>. المطابقة بتتم باسم المشرف زي ما هو مكتوب في الشيت — اللي ملهوش حساب بنفس الاسم أو ملهوش إيميل مسجّل هيظهر في القوايم تحت.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label class="btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="srPerf" checked> 📈 أداء المناديب</label><label class="btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="srWallets"> 💰 المحافظ</label><label class="btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="srContracts"> 📄 انتهاء العقود</label><label class="btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="srDeductions"> 📋 الاستقطاعات</label><label class="btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="srBooking"> 🗓️ الحجز</label><label class="btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="srPay"> 💵 قبض المناديب</label></div>
@@ -4193,12 +4193,37 @@ $('aprGo').onclick=async()=>{if(!APR_U)return;const u2=APR_U,r=$('aprR').value,s
   try{await api('/api/auth/admin/registrations/approve',{method:'POST',body:{u:u2,r,s}});$('aprModal').style.display='none';APR_U=null;alert('اتفعّل الحساب ✅');await renderRegs();await refreshUsers();ru();
     if(r==='viewer'){const vi=getU().findIndex(y=>y.u.toLowerCase()===u2);if(vi>=0)vwA(vi)}
   }catch(e){alert('تعذّرت الموافقة: '+authErr(e))}finally{b.disabled=false}};
-$('usrB').onclick=async()=>{if(!CUR||CUR.r!=='admin')return;$('um').style.display='block';await refreshUsers();sc();ru();renderRecoveries();renderRegs()};
+
+// 2 Dec (Micheal): مشرفين موجودين في الشيت ومالهمش حساب مشرف بنفس الاسم أو اسم المستخدم (نفس قاعدة مطابقة تقارير المشرفين) — مكان واحد هنا
+let NOACC_ROWS=[];
+function noAccRender(){
+  const w=$('noAccList');if(!w)return;
+  const byName=new Map,byUser=new Map;
+  for(const u of getU()){if(u.r!=='sup')continue;const a=nameMatchKey(u.n),b=nameMatchKey(u.u);if(a){byName.set(a,(byName.get(a)||0)+1)}if(b){byUser.set(b,(byUser.get(b)||0)+1)}}
+  const sup=new Map;
+  for(const r of ALL){const nm=String(r.s||'').trim();if(!nm)continue;const k=nameMatchKey(nm);let e=sup.get(k);if(!e){e={name:nm,ids:new Set};sup.set(k,e)}e.ids.add(String(r.id||''))}
+  NOACC_ROWS=[];
+  for(const [k,e] of sup){const c=byName.get(k)||byUser.get(k)||0;if(c!==1)NOACC_ROWS.push({name:e.name,riders:e.ids.size,kind:c>1?'اسم متكرر في أكتر من حساب':'من غير حساب',dup:c>1})}
+  NOACC_ROWS.sort((a,b)=>b.riders-a.riders);
+  if(!ALL.length){w.textContent='بيانات الأداء لسه ما اتحمّلتش — استنى التحميل وبعدين دوس تحديث';return}
+  if(!NOACC_ROWS.length){w.textContent='✅ كل المشرفين في الشيت ليهم حساب';return}
+  w.innerHTML=NOACC_ROWS.map((x,i)=>'<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center;padding:3px 0"><span>• <b>'+esc(x.name)+'</b> <span class="sub">· '+NF(x.riders)+' مندوب'+(x.dup?' · ⚠️ اسم متكرر':'')+'</span></span>'+(x.dup?'':'<button class="btn" type="button" onclick="noAccCreate('+i+')">➕ إنشاء حساب</button>')+'</div>').join('');
+}
+function noAccCreate(i){
+  const x=NOACC_ROWS[i];if(!x)return;
+  $('nr').value='sup';if($('nr').onchange)$('nr').onchange();
+  comboSetValue('nz','');comboSetValue('ns',x.name);
+  $('nn').value=x.name;$('nu').value='';
+  $('nn').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>$('nu').focus(),400);
+}
+function noAccCsv(){
+  if(!NOACC_ROWS.length)noAccRender();
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['اسم المشرف','الحالة','عدد المناديب'],...NOACC_ROWS.map(x=>[x.name,x.kind,x.riders])],csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='supervisors_without_account.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+$('usrB').onclick=async()=>{if(!CUR||CUR.r!=='admin')return;$('um').style.display='block';await refreshUsers();sc();ru();renderRecoveries();renderRegs();noAccRender()};
 // 📊 تقارير المشرفين (Micheal 25 Nov): أدمن بس — إرسال Excel لكل مشرف على إيميله بمناديبه بس (التقييد على السيرفر)
 let SUPREP_LAST=[],SUPREP_SEL=new Set();
-let SUPREP_MISSING=[];
-function supRepMissingCsv(){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['اسم المشرف','الحالة','عدد المناديب'],...SUPREP_MISSING.map(x=>[x.sup,x.kind,x.riders==null?'':x.riders])],csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='supervisors_without_account.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function supRepMissingCopy(){const t=SUPREP_MISSING.map(x=>x.sup+(x.riders!=null?'\t'+x.riders:'')).join('\n');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>alert('اتنسخت '+SUPREP_MISSING.length+' اسم'),()=>alert(t));else alert(t)}
 function supRepTypes(){const t=[];if($('srPerf').checked)t.push('perf');if($('srWallets').checked)t.push('wallets');if($('srContracts').checked)t.push('contracts');if($('srDeductions').checked)t.push('deductions');if($('srBooking').checked)t.push('booking');if($('srPay').checked)t.push('payout');return t}
 function supRepDates(){return{d1:$('srD1').value,d2:$('srD2').value}}
 function supRepSyncDates(){const on=$('srPerf').checked;let nt=$('srDateNote');if(!nt){nt=document.createElement('div');nt.id='srDateNote';nt.className='sub';nt.style.margin='4px 0';nt.style.flexBasis='100%';$('srDatesWrap').appendChild(nt)}nt.textContent='📅 الفترة بتأثر على «أداء المناديب» بس. المحافظ والعقود حالة حالية ومش بتتأثر بالتاريخ.';$('srDatesWrap').style.display=on?'':'none';$('srD1').disabled=$('srD2').disabled=!on}
@@ -4252,8 +4277,6 @@ function supRepRenderResults(d,dry){
   }
   h+=supRepSection('⚠️ حسابات من غير إيميل مسجل (اتخطّت)',(d.noEmail||[]),x=>'<div>• <b>'+esc(x.sup)+'</b> <span class="sub">('+esc(x.u)+')</span></div>');
   const rc=d.riderCounts||{},rcN=x=>rc[x]!==undefined?' <span class="sub">· '+NF(rc[x])+' مندوب</span>':'';
-  SUPREP_MISSING=[...(d.noAccount||[]).map(x=>({sup:x,kind:'من غير حساب',riders:rc[x]})),...(d.ambiguous||[]).map(x=>({sup:x,kind:'اسم متكرر في أكتر من حساب',riders:rc[x]}))].sort((a,b)=>(b.riders||0)-(a.riders||0));
-  if(SUPREP_MISSING.length)h+='<div class="row" style="gap:8px;margin:8px 0"><button class="btn" type="button" onclick="supRepMissingCsv()">⬇ تحميل قايمة المشرفين من غير حساب (Excel/CSV)</button><button class="btn" type="button" onclick="supRepMissingCopy()">📋 نسخ الأسماء</button></div>';
   h+=supRepSection('⚠️ مشرفين في الشيت ملهمش حساب مطابق على الموقع (اتخطّوا)',(d.noAccount||[]).slice().sort((a,b)=>(rc[b]||0)-(rc[a]||0)),x=>'<div>• '+esc(x)+rcN(x)+'</div>');
   h+=supRepSection('⚠️ أسماء مطابقة لأكتر من حساب (اتخطّت لحد ما تتظبط)',(d.ambiguous||[]),x=>'<div>• '+esc(x)+rcN(x)+'</div>');
   h+=supRepSection('❌ فشل الإرسال',(d.failed||[]),x=>'<div>• <b>'+esc(x.sup)+'</b> <span class="sub">'+esc(x.email||'')+' — '+esc(x.error||'')+'</span></div>');
