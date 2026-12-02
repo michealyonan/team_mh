@@ -1394,6 +1394,12 @@ html #lg{position:fixed!important;top:0!important;left:0!important;right:0!impor
 </style>
 <style>#performanceReportsPanel{overflow-x:hidden!important}#performanceReportsContent>*{min-width:0}</style>
 <style id="navDockCss">
+.nav-drawer:not(.collapsed){width:min(262px,84vw)!important}
+.nav-drawer-heading{flex-wrap:wrap}
+.nav-drawer-heading h2{flex:1 1 100%;order:2;margin:0;font-size:15px}
+.nav-drawer-heading>div{order:1;margin-inline-start:auto}
+.nav-drawer-links .btn{padding-inline-end:34px}
+.nav-drawer-links .btn::after{inset-inline-end:11px}
 /* 2 Dec preview: optional pinned sidebar (desktop >=1100px only, OFF by default; the 📌 button in the menu turns it on/off and the choice is remembered). Phones and narrow windows keep the slide-over menu. */
 .navPinBtn{display:none}
 @media(min-width:1100px){
