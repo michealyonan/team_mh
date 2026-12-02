@@ -9032,5 +9032,7 @@ window.lgDelete=lgDelete;
  addEventListener('load',q);
 })();
 </script>
+<style id="tmhAdminOnly">html:not(.tmh-admin) #tmh-tab,html:not(.tmh-admin) #tmh-panel{display:none!important}</style>
+<script>/* 2 Dec: the Windows app floating bottom-corner button (injected by the desktop app) shows for admin only (Micheal) */setInterval(function(){try{document.documentElement.classList.toggle("tmh-admin",!!(typeof CUR!=="undefined"&&CUR&&CUR.r==="admin"))}catch(e){}},500);</script>
 </body>
 </html>
