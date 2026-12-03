@@ -7901,7 +7901,7 @@ function uploadPhoto(input){
    so maplibre cannot draw anything and the page only showed "تعذّر فتح الخريطة". Detect that and draw the same markers on a
    plain raster map (Leaflet + OSM tiles) instead, so both maps keep working. The real maplibre path is untouched. */
 let MAP_ENGINE='webgl',_rasterLib=null,_rasterLoading=null;
-function webglReady(){try{const c=document.createElement('canvas');const g=c.getContext('webgl')||c.getContext('experimental-webgl');return !!(g&&typeof g.getParameter==='function')}catch(e){return false}}
+function webglReady(){try{const c=document.createElement('canvas');const g=c.getContext('webgl')||c.getContext('experimental-webgl');if(!g||typeof g.getParameter!=='function')return false;try{if(typeof g.isContextLost==='function'&&g.isContextLost())return false;const v=g.getParameter(g.VERSION);if(!(typeof v==='string'&&v.length))return false}catch(e){return false}return true}catch(e){return false}}
 function loadOnce(tag,attrs){return new Promise((ok,no)=>{const el=document.createElement(tag);for(const k in attrs)el.setAttribute(k,attrs[k]);el.onload=()=>ok(el);el.onerror=()=>no(new Error('فشل تحميل '+(attrs.href||attrs.src)));document.head.appendChild(el)})}
 async function useRasterMap(){
  if(_rasterLib)return _rasterLib;
@@ -7916,6 +7916,8 @@ async function useRasterMap(){
  })();
  try{return await _rasterLoading}finally{_rasterLoading=null}
 }
+try{document.addEventListener('webglcontextcreationerror',function(){MAP_ENGINE='raster'},{capture:true})}catch(e){}
+function mapAlive(map,ms){return new Promise(function(res){var done=false;function fin(v){if(!done){done=true;res(v)}}try{map.once('load',function(){fin(true)});map.once('idle',function(){fin(true)})}catch(e){}setTimeout(function(){fin(false)},ms||9000)})}
 async function mapEngine(){
  if(MAP_ENGINE==='raster')return 'raster';
  if(webglReady())return MAP_ENGINE='webgl';
@@ -8018,8 +8020,12 @@ async function toggleSupMap(){
   if(!SUP_MAP){
    const eng=await mapEngine();
    if(eng==='none'){$('supMapStatus').textContent='الخريطة مش متاحة على الجهاز ده (مفيش WebGL) — المواقع موجودة في جدول مرات الدخول.';return}
-   try{await supMapCreate()}
+   try{
+    await supMapCreate();
+    if(eng==='webgl'&&!(await mapAlive(SUP_MAP,9000))){try{SUP_MAP.remove()}catch(x){}SUP_MAP=null;throw new Error('الخريطة ما اتحملتش على الجهاز ده')}
+   }
    catch(e){
+    try{if(SUP_MAP&&SUP_MAP.remove)SUP_MAP.remove()}catch(x){}SUP_MAP=null;
     if(eng!=='webgl'){$('supMapStatus').textContent='تعذّر فتح الخريطة: '+(e.message||e);return}
     try{await useRasterMap();MAP_ENGINE='raster';await supMapCreate()}catch(e2){$('supMapStatus').textContent='تعذّر فتح الخريطة: '+(e2.message||e2);return}
    }
@@ -8176,8 +8182,13 @@ async function riderMapInit(){
   RIDER_MAP_INIT_PROMISE=(async()=>{
     const eng=await mapEngine();
     if(eng==='none'){riderMapStatus('الخريطة مش متاحة على الجهاز ده (مفيش WebGL) — البيانات موجودة في الجدول.',true);RIDER_MAP_INIT_PROMISE=null;return false}
-    try{await riderMapCreate();return true}
+    try{
+      await riderMapCreate();
+      if(eng==='webgl'&&!(await mapAlive(riderMapInstance,9000))){try{riderMapInstance.remove()}catch(x){}riderMapInstance=null;throw new Error('الخريطة ما اتحملتش على الجهاز ده')}
+      return true;
+    }
     catch(e){
+      try{if(riderMapInstance&&riderMapInstance.remove)riderMapInstance.remove()}catch(x){}riderMapInstance=null;
       if(eng!=='webgl'){riderMapStatus('تعذّر فتح الخريطة: '+(e.message||e),true);RIDER_MAP_INIT_PROMISE=null;return false}
       try{await useRasterMap();MAP_ENGINE='raster';await riderMapCreate();return true}
       catch(e2){riderMapStatus('تعذّر فتح الخريطة: '+(e2.message||e2),true);RIDER_MAP_INIT_PROMISE=null;return false}
