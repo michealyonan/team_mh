@@ -3433,13 +3433,13 @@ function showR(id,idle){
 let VW=[],tfSrc=null;
 const TF={z:'tf_z',s:'tf_s',v:'tf_v',bt:'tf_bt'},TFL={z:'كل المناطق',s:'كل المشرفين',v:'كل المركبات',bt:'كل الباتشات'};
 function tfDateRows(){
-  const from=$('tf_date_from').value?new Date($('tf_date_from').value+'T00:00:00').getTime():-Infinity,to=$('tf_date_to').value?new Date($('tf_date_to').value+'T00:00:00').getTime()+DAY-1:Infinity;if(from>to)return[];
-  const managers=filterValues('fm'),zones=filterValues('fz'),supervisors=filterValues('fs'),vehicles=filterValues('fv'),batches=filterValues('fb'),q=$('q').value.trim().toLowerCase(),groups=filterValues('mainZoneGroup');
+  /* 3 Dec (user 53555902): this page has its own filters. The outer dashboard filters (manager, zone, supervisor, vehicle, batch, contract, wallet, search, region group) are NOT applied here. Only when this page has no dates of its own does it use the outer period as its default window. To undo restore the previous body (git 38b47e7). */const own=$('tf_date_from').value||$('tf_date_to').value,oa=new Date($('d1').value).setHours(0,0,0,0),ob=new Date($('d2').value).setHours(0,0,0,0);const from=own?($('tf_date_from').value?new Date($('tf_date_from').value+'T00:00:00').getTime():-Infinity):oa,to=own?($('tf_date_to').value?new Date($('tf_date_to').value+'T00:00:00').getTime()+DAY-1:Infinity):ob+DAY-1;if(from>to)return[];
+  const managers=[],zones=[],supervisors=[],vehicles=[],batches=[],q='',groups=[];
   const rows=ROWS.filter(r=>(!groups.length||groups.some(group=>tgGroupHasZone(group,r.z)))&&(!managers.length||managers.some(manager=>nameMatchKey(r.m)===nameMatchKey(manager)))&&(!zones.length||zones.includes(r.z))&&(!supervisors.length||supervisors.some(supervisor=>nameMatchKey(r.s)===nameMatchKey(supervisor)))&&(!vehicles.length||vehicles.includes(r.v))&&(!batches.length||batches.includes(String(r.bt)))&&(!q||String(r.n||'').toLowerCase().includes(q)||String(r.id||'').toLowerCase().includes(q))&&r.t>=from&&r.t<=to);
   const grouped=new Map;for(const r of rows){const x=grouped.get(r.id)||{id:r.id,n:r.n,z:r.z,s:r.s,m:r.m,v:r.v,bt:r.bt,o:0,a:0,p:0,b:0,days:0,wd:0,workDays:new Set,pay:0,lt:0,w:0,e:0};x.o+=r.o;x.a+=r.a;x.p+=r.p;x.b+=r.b;x.days++;if(r.a>0||r.o>0){x.workDays.add(ds(r.t));x.wd=x.workDays.size}x.pay+=r.o*pr(r.s,r.bt,r.v);if(r.t>=x.lt){x.lt=r.t;x.w=r.w;x.e=r.e;x.n=r.n||x.n}grouped.set(r.id,x)}
-  const now=Date.now(),contractFilters=filterValues('fc'),walletFilters=filterValues('fw');return[...grouped.values()].map(x=>({...x,c:x.p?x.a/x.p*100:0,oph:x.a?x.o/x.a:0,avg:x.wd?x.a/x.wd:0,left:x.e?Math.ceil((x.e-now)/DAY):null})).filter(x=>(!contractFilters.length||contractFilters.some(value=>x.left!==null&&(value==='exp'?x.left<0:x.left>=0&&x.left<=+value)))&&(!walletFilters.length||walletFilters.some(value=>value==='neg'?x.w<0:value==='zero'?x.w===0:x.w>0)));
+  const now=Date.now(),contractFilters=[],walletFilters=[];return[...grouped.values()].map(x=>({...x,c:x.p?x.a/x.p*100:0,oph:x.a?x.o/x.a:0,avg:x.wd?x.a/x.wd:0,left:x.e?Math.ceil((x.e-now)/DAY):null})).filter(x=>(!contractFilters.length||contractFilters.some(value=>x.left!==null&&(value==='exp'?x.left<0:x.left>=0&&x.left<=+value)))&&(!walletFilters.length||walletFilters.some(value=>value==='neg'?x.w<0:value==='zero'?x.w===0:x.w>0)));
 }
-function tfFill(rows=AGG){const source=$('tf_date_from').value||$('tf_date_to').value?rows:AGG;if(tfSrc===source)return;tfSrc=source;for(const k in TF){const u=[...new Set(rows.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ar',{numeric:true}));setSel(TF[k],u,TFL[k])}}
+function tfFill(rows=AGG){const source=rows;if(tfSrc===source)return;tfSrc=source;for(const k in TF){const u=[...new Set(rows.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ar',{numeric:true}));setSel(TF[k],u,TFL[k])}}
 function tfOk(ignoreRank=false){const g=i=>$(i).value,q=g('tf_q').trim().toLowerCase(),f={};for(const k in TF)f[k]=filterValues(TF[k]);
   const c=filterValues('tf_c'),r=filterValues('tf_r'),w=filterValues('tf_w'),l=filterValues('tf_l'),rankValue=g('tf_rank');
   return x=>{for(const k in TF)if(f[k].length&&!f[k].includes(String(x[k])))return false;
@@ -3466,7 +3466,7 @@ let COLS=ALLCOLS;const drawTH=()=>{$('th').innerHTML='<th>#</th>'+COLS.map(c=>`<
 $('th').onclick=e=>{const k=e.target.dataset.k;if(!k||k==='r')return;sortD=sortK===k?-sortD:-1;sortK=k;drawTH();render()};
 function rate(x){return x.c>=90&&x.oph>=1.5?['ممتاز','g']:x.c>=75?['جيد','g']:x.c>=50?['متوسط','y']:['ضعيف','r']}
 function render(){
-  const tableRows=$('tf_date_from').value||$('tf_date_to').value?tfDateRows():[...AGG];
+  const tableRows=tfDateRows();
   const hasPay=tableRows.some(x=>x.pay>0),want=hasPay?ALLCOLS:ALLCOLS.filter(c=>c[0]!=='pay');
   if(want.length!==COLS.length){COLS=want;if(!hasPay&&sortK==='pay')sortK='o';drawTH()}
   const k=sortK;if(k!=='rank')tableRows.sort((x,y)=>{let a=x[k],b=y[k];if(a==null)a=-1e9;if(b==null)b=-1e9;return(typeof a==='string'?a.localeCompare(b,'ar'):a-b)*sortD});
