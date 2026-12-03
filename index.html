@@ -1306,6 +1306,11 @@ html[data-theme="light"] .nav-drawer-links .btn:hover{background:#dceefa!importa
 html[data-theme="light"] .kpi .l,html[data-theme="light"] .kpi .s{color:#526a82!important}
 @media(prefers-reduced-motion:reduce){.btn,.chip{transition:none}}
 </style>
+<style id="menuMoveCss">#mkFab{display:none!important}
+html.navDock:not(.lg-open) #mkPanel{inset-inline-end:352px}
+html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:106px}
+@media(max-width:699px){html.navDock:not(.lg-open) #mkPanel,html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:78px;width:min(380px,calc(100vw - 86px))}}
+@keyframes rfSpin{to{transform:rotate(360deg)}}#rf .rf-spin{display:inline-block;animation:rfSpin .9s linear infinite}#rf.rf-busy{opacity:.9;cursor:progress}</style>
 </head>
 <body>
 <div id="bootSplash" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 20%,#1d3c6a 0,#111b30 38%,#0b0f19 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#eaf4ff"><img src="./logo-splash.jpg?v=1" alt="TEAM MH" width="672" height="410" decoding="async" style="display:block;width:clamp(120px,30vw,160px);height:auto;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:splashPulse 1.8s ease-in-out infinite"><div style="font-weight:800;font-size:17px">أهلًا بيك</div><div style="font-size:13px;opacity:.75">جاري التحميل…</div></div>
@@ -1489,6 +1494,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
     <button class="btn" id="riderDetailsB" type="button" aria-expanded="false">📋 تفاصيل الطيارين</button>
     <button class="btn" id="riderMapB" type="button" aria-expanded="false" aria-controls="riderMapPanel" style="display:none">🗺️ خريطة المناديب</button>
     <button class="btn" id="liveB" type="button" style="display:none" aria-controls="livePanel" aria-expanded="false">🔴 Live</button>
+    <button class="btn" id="mikeNavB" type="button" style="display:none" onclick="toggleMike()">🤖 TEAM MH</button>
     <button class="btn" id="bookingDashboardB" style="display:none">🗓️ ان اصين</button>
     <button class="btn" id="extB" type="button" aria-expanded="false" aria-controls="extPanel" style="display:none">⏫ مد الشيفت</button>
     <button class="btn" id="manualActionB" type="button" aria-expanded="false" aria-controls="extPanel" style="display:none">✍️ إجراء يدوي بالكود</button>
@@ -2751,7 +2757,7 @@ async function captureLiveTable(button){
     console.error('Live table screenshot failed:',error);status.textContent='تعذّر تصوير الجدول: '+(error&&error.message?error.message:String(error));
   }finally{originalStyles.forEach(({wrapper,maxHeight,overflow})=>{wrapper.style.maxHeight=maxHeight;wrapper.style.overflow=overflow});LIVE_SCREENSHOT_BUSY=false;button.disabled=false}
 }
-(()=>{const nv=$('navMenuToggle'),mk=$('mkFab'),lv=$('liveB');if(nv&&mk&&lv){mk.classList.add('btn','hdr-pill');lv.classList.add('hdr-pill');nv.after(mk,lv);window.hdrPillSync=()=>{const c=getComputedStyle(nv),w=$('themeToggle')?getComputedStyle($('themeToggle')):c;[mk,lv].forEach(p=>{['height','minHeight','paddingTop','paddingBottom','paddingLeft','paddingRight','borderRadius','fontSize','fontWeight','lineHeight','borderTopWidth','borderStyle','boxShadow'].forEach(k=>p.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),c[k],'important'));p.style.setProperty('width',innerWidth<700?'100%':'auto','important')})};hdrPillSync();addEventListener('resize',hdrPillSync);setTimeout(hdrPillSync,1500)}else{document.body.appendChild(lv);lv.classList.add('live-floating')}})();
+/* TEAM MH + Live live in the side menu only (Micheal 3 Dec), not in the header */
 $('liveB').addEventListener('click',openLivePanel);
 $('liveClose').addEventListener('click',closeLivePanel);
 $('liveSupervisorSummaryToggle').addEventListener('click',()=>toggleLiveSummary('supervisor'));
@@ -3411,7 +3417,7 @@ $('pp').onclick=()=>{page--;render()};$('pn').onclick=()=>{page++;render()};
 $('exp').onclick=()=>{const h=COLS.filter(c=>c[0]!=='r').map(c=>c[1]);const rows=VW.map(x=>COLS.filter(c=>c[0]!=='r').map(c=>x[c[0]]??''));
   const blob=new Blob(['\ufeff'+Papa.unparse([h,...rows])],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pilots.csv';a.click()};
 /* ---------- refresh / upload ---------- */
-$('rf').onclick=()=>{SUP_TARGET_PROMISE=null;loadSupervisorTargets();load()};
+$('rf').onclick=async()=>{const b=$('rf');if(b.dataset.busy)return;b.dataset.busy='1';b.disabled=true;b.classList.add('rf-busy');b.setAttribute('aria-busy','true');const t=b.textContent;b.innerHTML='<span class="rf-spin">🔄</span> جارٍ التحديث…';const t0=Date.now();try{SUP_TARGET_PROMISE=null;await Promise.allSettled([loadSupervisorTargets(),load()])}finally{setTimeout(()=>{b.disabled=false;delete b.dataset.busy;b.classList.remove('rf-busy');b.removeAttribute('aria-busy');b.textContent=t},Math.max(0,600-(Date.now()-t0)))}};
 // Micheal 25 Nov: on phones the 🚪 button lives in the actions row, right after (left of) تحديث;
 // on desktop it stays small next to the title. .hr>.row .btn above keeps it from going full-width.
 const OUT_H1=$('out').closest('h1'),OUT_ROW=$('rf').parentElement;
