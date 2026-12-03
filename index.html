@@ -1311,7 +1311,7 @@ html.navDock:not(.lg-open) #mkPanel{inset-inline-end:352px}
 html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:106px}
 @media(max-width:699px){html.navDock:not(.lg-open) #mkPanel,html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:78px;width:min(380px,calc(100vw - 86px))}}
 @keyframes rfSpin{to{transform:rotate(360deg)}}#rf .rf-spin{display:inline-block;animation:rfSpin .9s linear infinite}#rf.rf-busy{opacity:.9;cursor:progress}</style>
-<style id="idlePageCss">#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
+<style id="idlePageCss">#idleContent #md{position:static!important;inset:auto!important;background:none!important;z-index:auto!important;padding:0!important;overflow:visible!important;margin-bottom:12px}#idleContent #md .card{max-width:none!important;margin:0!important}#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
 <style id="navIconCss">/* 3 Dec: the strip icon is its own element (not ::first-letter, which iOS dropped for some emoji such as the payout one) */.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{font-size:20px!important;line-height:44px;display:inline-block;white-space:nowrap;color:inherit}</style>
 </head>
 <body>
@@ -3363,11 +3363,17 @@ function showB(k,f){
   renderDrillRows(L);
   $('bm').style.display='block';
 }
-function showR(id){
-  const rs=FR.filter(r=>r.id===id).sort((x,y)=>x.t-y.t),x=AGG.find(y=>y.id===id);if(!x)return;
-  $('mt').textContent=`${x.n} · ${x.id} · ${x.z} · ${x.s}`;
+let MD_HOME=null;
+function mdBack(){if(MD_HOME){const[c,m]=MD_HOME;if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}MD_HOME=null}}
+function mdInIdle(){const md=$('md'),host=$('idleContent'),card=$('idL')&&$('idL').closest('.card');if(!md||!host||!card)return;if(!MD_HOME){const m=document.createComment('md-home');md.parentNode.insertBefore(m,md);MD_HOME=[md,m]}host.insertBefore(md,card)}
+function showR(id,idle){
+  if(idle)mdInIdle();else mdBack();
+  let rs,x;
+  if(idle){const q=IDLE.find(y=>y.id===id);if(!q||!q.pf)return;const f=q.work-29*DAY;rs=q.rs.filter(r=>r.t>=f&&r.t<=q.work).sort((a,b)=>a.t-b.t);x={id:q.id,n:q.n,z:q.z,s:q.s,o:q.pf.o,a:q.pf.a,c:q.pf.c,oph:q.pf.oph,days:q.pf.d,w:q.w||0,v:q.v,e:q.e}}
+  else{rs=FR.filter(r=>r.id===id).sort((x,y)=>x.t-y.t);x=AGG.find(y=>y.id===id);if(!x)return}
+  $('mt').textContent=`${x.n} · ${x.id} · ${x.z} · ${x.s}`+(idle?` · آخر ٣٠ يوم شغل (لحد ${fd(IDLE.find(y=>y.id===id).work)})`:'');
   $('ms').innerHTML=[['طلبات',NF(x.o)],['ساعات فعلية',F1(x.a)],['الالتزام',F1(x.c)+'%'],['طلب/س',F1(x.oph)],['أيام عمل',x.days],['المحفظة',NF(x.w)+' ج'],['المركبة',x.v||'—'],['العقد',x.e?fd(x.e):'—']].map(k=>`<div class="kpi" style="--c:var(--pr)"><div class="l">${k[0]}</div><div class="v" style="font-size:16px">${k[1]}</div></div>`).join('');
-  $('md').style.display='block';
+  $('md').style.display='block';if(idle)setTimeout(()=>{try{$('md').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},50);
   draw('ch6',{type:'bar',data:{labels:rs.map(r=>SHORT_DATE_FORMAT.format(r.t)),datasets:[{label:'طلبات',data:rs.map(r=>r.o),backgroundColor:'#3b82f6aa',yAxisID:'y'},{label:'ساعات فعلية',type:'line',data:rs.map(r=>r.a),borderColor:'#10b981',yAxisID:'y1'},{label:'ساعات مخططة',type:'line',data:rs.map(r=>r.p),borderColor:'#f59e0b',borderDash:[4,4],yAxisID:'y1'}]},options:{scales:{y:{position:'left'},y1:{position:'right',grid:{display:false}}}}});
 }
 /* ---------- table ---------- */
@@ -3642,25 +3648,25 @@ function idleRiders(){
         th=Math.max(1,+$('idD').value||10),mx=ROWS.reduce((a,r)=>r.t>a?r.t:a,0),g={};
   for(const r of ROWS){
     if((groups.length&&!groups.some(group=>tgGroupHasZone(group,r.z)))||(managers.length&&!managers.some(manager=>nameMatchKey(r.m)===nameMatchKey(manager)))||(zones.length&&!zones.includes(r.z))||(supervisors.length&&!supervisors.some(supervisor=>nameMatchKey(r.s)===nameMatchKey(supervisor)))||(vehicles.length&&!vehicles.includes(r.v))||(batches.length&&!batches.includes(String(r.bt)))||(q&&!r.n.toLowerCase().includes(q)&&!r.id.toLowerCase().includes(q)))continue;
-    const x=g[r.id]||(g[r.id]={id:r.id,n:r.n,z:r.z,s:r.s,first:r.t,work:0,e:r.e,w:r.w});
-    if(r.t<x.first)x.first=r.t;if(r.t>=(x.last||0)){x.last=r.t;x.n=r.n||x.n;x.z=r.z;x.s=r.s;x.e=r.e;x.w=r.w}
+    const x=g[r.id]||(g[r.id]={id:r.id,n:r.n,z:r.z,s:r.s,first:r.t,work:0,e:r.e,w:r.w,v:r.v,rs:[]});x.rs.push(r);
+    if(r.t<x.first)x.first=r.t;if(r.t>=(x.last||0)){x.last=r.t;x.n=r.n||x.n;x.z=r.z;x.s=r.s;x.e=r.e;x.w=r.w;x.v=r.v||x.v}
     if((r.o>0||r.a>0)&&r.t>x.work)x.work=r.t;
   }
   const inA=new Set(AGG.map(x=>x.id));
-  const L=Object.values(g).map(x=>({...x,idle:Math.floor((mx-(x.work||x.first))/DAY)+(x.work?0:1)})).filter(x=>x.idle>=th).filter(x=>{const left=x.e?Math.ceil((x.e-Date.now())/DAY):null;return(!contractFilters.length||contractFilters.some(v=>left!==null&&(v==='exp'?left<0:left>=0&&left<=+v)))&&(!walletFilters.length||walletFilters.some(v=>v==='neg'?x.w<0:v==='zero'?x.w===0:x.w>0))}).sort((a,b)=>b.idle-a.idle);
+  const L=Object.values(g).map(x=>{if(x.work){const f=x.work-29*DAY,wd=new Set;let o=0,a=0,p=0;for(const r of x.rs)if(r.t>=f&&r.t<=x.work){o+=r.o;a+=r.a;p+=r.p;if(r.o>0||r.a>0)wd.add(ds(r.t))}x.pf={o,a,p,c:p?a/p*100:0,oph:a?o/a:0,d:wd.size}}return x}).map(x=>({...x,idle:Math.floor((mx-(x.work||x.first))/DAY)+(x.work?0:1)})).filter(x=>x.idle>=th).filter(x=>{const left=x.e?Math.ceil((x.e-Date.now())/DAY):null;return(!contractFilters.length||contractFilters.some(v=>left!==null&&(v==='exp'?left<0:left>=0&&left<=+v)))&&(!walletFilters.length||walletFilters.some(v=>v==='neg'?x.w<0:v==='zero'?x.w===0:x.w>0))}).sort((a,b)=>b.idle-a.idle);
   IDLE=L;IDLE_PAGE=0;renderIdleRiders();
 }
 function renderIdleRiders(){
   const L=IDLE,inA=new Set(AGG.map(x=>x.id)),start=IDLE_PAGE*IDLE_PAGE_SIZE,pages=Math.max(1,Math.ceil(L.length/IDLE_PAGE_SIZE));
   $('idN').textContent=L.length;$('idN').className='b '+(L.length?'r':'g');
-  $('idL').innerHTML=`<table class="idle-riders-table"><thead><tr><th>#</th><th>الطيار</th><th>المنطقة</th><th>المشرف</th><th>أيام بدون شغل</th><th>آخر يوم شغل</th></tr></thead><tbody>${L.slice(start,start+IDLE_PAGE_SIZE).map((x,i)=>`<tr class="${inA.has(x.id)?'idle-rider-clickable':''}"${inA.has(x.id)?' data-rider-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="عرض تفاصيل '+esc(x.n||x.id)+'"':''}><td>${start+i+1}</td><td data-l="الطيار">${esc(x.n||x.id)}</td><td data-l="المنطقة">${esc(x.z||'—')}</td><td data-l="المشرف">${esc(x.s||'—')}</td><td data-l="أيام بدون شغل"><b style="color:#f87171">${NF(x.idle)} يوم</b></td><td data-l="آخر يوم شغل">${x.work?fd(x.work):'مشتغلش خالص'}</td></tr>`).join('')||'<tr><td colspan="6" class="sub">كله شغال ✅</td></tr>'}</tbody></table>`+(L.length>IDLE_PAGE_SIZE?`<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn" id="idlePrev" ${IDLE_PAGE===0?'disabled':''}>السابق</button><span class="sub">${start+1}–${Math.min(start+IDLE_PAGE_SIZE,L.length)} من ${NF(L.length)} · صفحة ${IDLE_PAGE+1} / ${pages}</span><button class="btn" id="idleNext" ${IDLE_PAGE>=pages-1?'disabled':''}>التالي</button></div>`:'');
+  $('idL').innerHTML=`<table class="idle-riders-table"><thead><tr><th>#</th><th>الطيار</th><th>الكود</th><th>المنطقة</th><th>المشرف</th><th>أيام بدون شغل</th><th>آخر يوم شغل</th><th>طلبات (آخر ٣٠ يوم شغل)</th><th>ساعات فعلية</th><th>الالتزام</th><th>طلب/س</th><th>أيام عمل</th><th>المحفظة</th><th>المركبة</th><th>العقد</th></tr></thead><tbody>${L.slice(start,start+IDLE_PAGE_SIZE).map((x,i)=>`<tr class="${x.pf?'idle-rider-clickable':''}"${x.pf?' data-rider-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="عرض تفاصيل '+esc(x.n||x.id)+'"':''}><td>${start+i+1}</td><td data-l="الطيار">${esc(x.n||x.id)}</td><td data-l="الكود" dir="ltr" style="unicode-bidi:plaintext">${esc(x.id)}</td><td data-l="المنطقة">${esc(x.z||'—')}</td><td data-l="المشرف">${esc(x.s||'—')}</td><td data-l="أيام بدون شغل"><b style="color:#f87171">${NF(x.idle)} يوم</b></td><td data-l="آخر يوم شغل">${x.work?fd(x.work):'مشتغلش خالص'}</td>${x.pf?`<td data-l="طلبات (آخر ٣٠ يوم شغل)">${NF(x.pf.o)}</td><td data-l="ساعات فعلية">${F1(x.pf.a)}</td><td data-l="الالتزام">${F1(x.pf.c)}%</td><td data-l="طلب/س">${F1(x.pf.oph)}</td><td data-l="أيام عمل">${x.pf.d}</td>`:`<td data-l="طلبات (آخر ٣٠ يوم شغل)">—</td><td data-l="ساعات فعلية">—</td><td data-l="الالتزام">—</td><td data-l="طلب/س">—</td><td data-l="أيام عمل">—</td>`}<td data-l="المحفظة">${NF(x.w||0)} ج</td><td data-l="المركبة">${esc(x.v||'—')}</td><td data-l="العقد">${x.e?fd(x.e):'—'}</td></tr>`).join('')||'<tr><td colspan="14" class="sub">كله شغال ✅</td></tr>'}</tbody></table>`+(L.length>IDLE_PAGE_SIZE?`<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn" id="idlePrev" ${IDLE_PAGE===0?'disabled':''}>السابق</button><span class="sub">${start+1}–${Math.min(start+IDLE_PAGE_SIZE,L.length)} من ${NF(L.length)} · صفحة ${IDLE_PAGE+1} / ${pages}</span><button class="btn" id="idleNext" ${IDLE_PAGE>=pages-1?'disabled':''}>التالي</button></div>`:'');
   if($('idlePrev'))$('idlePrev').onclick=()=>{IDLE_PAGE--;renderIdleRiders()};if($('idleNext'))$('idleNext').onclick=()=>{IDLE_PAGE++;renderIdleRiders()};
-  $('idL').onclick=e=>{const row=e.target.closest('tr[data-rider-id]');if(row)showR(row.dataset.riderId)};
-  $('idL').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest('tr[data-rider-id]');if(row){e.preventDefault();showR(row.dataset.riderId)}};
+  $('idL').onclick=e=>{const row=e.target.closest('tr[data-rider-id]');if(row)showR(row.dataset.riderId,1)};
+  $('idL').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest('tr[data-rider-id]');if(row){e.preventDefault();showR(row.dataset.riderId,1)}};
 }
 $('idD').oninput=idleRiders;
 $('idX').onclick=()=>{
-  const rows=IDLE.map(x=>({'كود الطيار':x.id,'الاسم':x.n,'المنطقة':x.z,'المشرف':x.s,'أيام بدون شغل':x.idle,'آخر يوم شغل':x.work?fd(x.work):'مشتغلش خالص'}));
+  const rows=IDLE.map(x=>({'كود الطيار':x.id,'الاسم':x.n,'المنطقة':x.z,'المشرف':x.s,'أيام بدون شغل':x.idle,'آخر يوم شغل':x.work?fd(x.work):'مشتغلش خالص','طلبات (آخر 30 يوم شغل)':x.pf?x.pf.o:'','ساعات فعلية':x.pf?F1(x.pf.a):'','الالتزام %':x.pf?F1(x.pf.c):'','طلب/ساعة':x.pf?F1(x.pf.oph):'','أيام عمل':x.pf?x.pf.d:'','المحفظة':x.w||0,'المركبة':x.v||'','العقد':x.e?fd(x.e):''}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+Papa.unparse(rows)],{type:'text/csv'}));
   a.download='idle_riders_'+($('idD').value||10)+'d.csv';a.click()};
 
@@ -7754,6 +7760,7 @@ function openIdlePage(){
  openSectionScreen('idlePanel','idleB');try{idleRiders()}catch(e){}
 }
 function closeIdlePage(){
+ $('md')&&MD_HOME&&($('md').style.display='none');mdBack();
  if(IDLE_FILTER_HOME){const[c,m]=IDLE_FILTER_HOME;if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}IDLE_FILTER_HOME=null}
  closeSectionScreen('idlePanel','idleB');
 }
