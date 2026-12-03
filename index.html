@@ -2194,6 +2194,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
     <div><label for="queryDateFrom">📅 من تاريخ</label><input type="date" id="queryDateFrom"></div>
     <div><label for="queryDateTo">📅 إلى تاريخ</label><input type="date" id="queryDateTo"></div>
     <div id="querySupervisorFilter"><label for="querySupervisorToggle">👷 المشرفين (يمكن اختيار أكثر من مشرف)</label><div style="position:relative"><button class="btn" id="querySupervisorToggle" type="button" aria-haspopup="listbox" aria-expanded="false" style="width:100%;text-align:start">كل المشرفين ▾</button><div id="querySupervisorMenu"><div class="row" style="margin:0 0 6px"><button class="chip" id="querySupervisorAll" type="button">تحديد الكل</button><button class="chip" id="querySupervisorClear" type="button">مسح التحديد</button></div><input id="querySupervisorSearch" type="search" placeholder="🔎 ابحث عن مشرف" aria-label="ابحث عن مشرف"><div id="querySupervisorOptions" role="listbox" aria-multiselectable="true"></div><div class="multi-filter-footer"><button class="btn" id="querySupervisorCancel" type="button">إلغاء</button><button class="btn pr" id="querySupervisorApply" type="button">تطبيق</button></div></div></div></div>
+    <div id="queryActFilter" style="display:none"><label for="queryAct">✅ حالة التفعيل</label><select id="queryAct"><option value="">الكل</option><option value="تم التفعيل">تم التفعيل</option><option value="لم يتم التفعيل">لم يتم التفعيل</option></select></div>
     <div id="queryOfficeFilter"><label for="queryOffice">🏢 إسم مكتب طلبات الذي سيتم حضور المحاضره من خلاله</label><select id="queryOffice"><option value="">كل المكاتب</option></select></div>
    </div>
    <div class="row" id="querySearchRow" style="margin:0"><input id="querySearch" placeholder="🔎 بحث في كل أعمدة التابة" style="flex:1;min-width:220px"><span class="sub" id="queryPage"></span><button class="btn" id="queryPrev">‹ السابق</button><button class="btn" id="queryNext">التالي ›</button></div>
@@ -6812,10 +6813,50 @@ function queryOpen(){
   if(!QUERY_ACTIVE)querySet(QUERY_SHEETS[0]);else{querySetTabs();queryRender()}
 }
 function queryClose(){$('queries').style.display='none';$('querySupervisorMenu').style.display='none';$('querySupervisorToggle').setAttribute('aria-expanded','false');document.body.style.overflow=''}
+/* 3 Dec: activation status on the الاستعلامات tab, matched by national ID against تعيين جديد and عوده من اقاله (Status approved + Rider ID present). Built as lookup maps once per data change. */
+const QUERY_ACT_TAB='الاستعلامات',QUERY_ACT_SOURCES=['تعيين جديد','عوده من اقاله'],QUERY_ACT_HEADER='حالة التفعيل';
+let QUERY_ACT_MAP=null,QUERY_ACT_KEY='',QUERY_ACT_AUG=null,QUERY_ACT_AUGSRC=null,QUERY_ACT_LOADING=false;
+const queryNid=v=>String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
+function queryActBuild(){
+  const parts=QUERY_ACT_SOURCES.map(n=>QUERY_CACHE[n]);if(parts.some(p=>!p))return null;
+  const key=parts.map(p=>p.rows.length+':'+p.headers.length).join('|');
+  if(QUERY_ACT_MAP&&QUERY_ACT_KEY===key)return QUERY_ACT_MAP;
+  const map=new Map;
+  for(const p of parts){
+    const hk=p.headers.map(x=>String(x||'').toLowerCase().replace(/\s+/g,''));
+    const iN=hk.findIndex(x=>x.includes('nationalid')||x.includes('رقمالبطاقه')||x.includes('رقمالبطاقة')),iR=hk.findIndex(x=>x==='riderid'||x.startsWith('riderid')),iS=hk.findIndex(x=>x==='status');
+    if(iN<0||iR<0||iS<0)continue;
+    for(const row of p.rows){
+      const k=queryNid(row[iN]),rid=String(row[iR]||'').trim(),st=String(row[iS]||'').trim().toLowerCase();
+      if(k.length>=10&&rid&&(st==='approved'||st==='approved & created')&&!map.has(k))map.set(k,rid);
+    }
+  }
+  QUERY_ACT_MAP=map;QUERY_ACT_KEY=key;QUERY_ACT_AUG=null;return map;
+}
+function queryDataFor(name){
+  const data=QUERY_CACHE[name];
+  if(!data||name!==QUERY_ACT_TAB)return data;
+  const map=queryActBuild();
+  if(!map){queryActLoad();return data}
+  if(QUERY_ACT_AUG&&QUERY_ACT_AUGSRC===data)return QUERY_ACT_AUG;
+  const hk=data.headers.map(x=>String(x||'').replace(/\s+/g,''));
+  const iN=hk.findIndex(x=>x.includes('الرقمالقومي'));
+  if(iN<0)return data;
+  const aug={headers:[...data.headers,QUERY_ACT_HEADER],rows:data.rows.map(r=>{const rid=map.get(queryNid(r[iN]));return r.concat([rid?'تم التفعيل · '+rid:'لم يتم التفعيل'])})};
+  QUERY_ACT_AUG=aug;QUERY_ACT_AUGSRC=data;return aug;
+}
+async function queryActLoad(){
+  if(QUERY_ACT_LOADING)return;QUERY_ACT_LOADING=true;
+  try{
+    await Promise.all(QUERY_ACT_SOURCES.map(async n=>{if(QUERY_CACHE[n])return;QUERY_CACHE[n]=queryReadCache(n);if(QUERY_CACHE[n])return;const d=await queryFetchRows(n);QUERY_CACHE[n]=d;querySaveCache(n,d)}));
+    if(QUERY_ACTIVE===QUERY_ACT_TAB&&$('queries').style.display==='flex')queryRender();
+  }catch(e){}finally{QUERY_ACT_LOADING=false}
+}
 async function querySet(name,force=false){
   if(!QUERY_SHEETS.includes(name))return;
   QUERY_ACTIVE=name;QUERY_PAGE=0;$('querySearch').value='';$('querySupervisorSearch').value='';QUERY_SUPERVISORS_SELECTED.clear();QUERY_SUPERVISORS_DRAFT.clear();querySetTabs();
   if(!QUERY_CACHE[name])QUERY_CACHE[name]=queryReadCache(name);
+  if(name===QUERY_ACT_TAB)queryActLoad();
   if(QUERY_CACHE[name]){ $('queryMessage').style.display='none';queryRender();if(!force)return}
   const message=$('queryMessage');message.style.display='block';message.textContent='⏳ جارٍ تحميل تابة «'+name+'»…'+(QUERY_CACHE[name]?' · البيانات الحالية تظل ظاهرة أثناء التحديث.':'');
   if(!QUERY_CACHE[name]){$('queryHead').innerHTML='';$('queryBody').innerHTML=''}
@@ -6835,7 +6876,8 @@ async function querySet(name,force=false){
   }
 }
 function queryRender(){
-  const data=QUERY_CACHE[QUERY_ACTIVE];if(!data)return;
+  const data=queryDataFor(QUERY_ACTIVE);if(!data)return;
+  const actOn=data.headers[data.headers.length-1]===QUERY_ACT_HEADER&&QUERY_ACTIVE===QUERY_ACT_TAB;$('queryActFilter').style.display=actOn?'':'none';if(!actOn&&$('queryAct').value)$('queryAct').value='';const actSel=actOn?$('queryAct').value:'';
   const{dateIndex,supervisorIndex,officeIndex}=queryUpdateFilters(data),q=$('querySearch').value.trim().toLocaleLowerCase();
   const from=$('queryDateFrom').value,to=$('queryDateTo').value;
   const searchBase=row=>!q||row.some(value=>value.toLocaleLowerCase().includes(q));
@@ -6869,6 +6911,7 @@ function queryRender(){
     if(QUERY_SUPERVISORS_SELECTED.size&&(supervisorIndex<0||!QUERY_SUPERVISORS_SELECTED.has(queryHeaderKey(row[supervisorIndex]))))return false;
     if(officeIndex>=0&&filterValues('queryOffice').length&&!filterValues('queryOffice').includes(String(row[officeIndex]||'').trim()))return false;
     if(!dateBase(row))return false;
+    if(actSel&&!String(row[row.length-1]||'').startsWith(actSel))return false;
     return true;
   });
   const pageCount=Math.max(1,Math.ceil(QUERY_FILTERED.length/QUERY_PAGE_SIZE));
@@ -6884,7 +6927,7 @@ function queryRender(){
   $('queryExport').disabled=!QUERY_FILTERED.length;
 }
 function queryExport(){
-  const data=QUERY_CACHE[QUERY_ACTIVE];if(!data||!QUERY_FILTERED.length)return alert('مفيش بيانات مطابقة للتصدير.');
+  const data=queryDataFor(QUERY_ACTIVE);if(!data||!QUERY_FILTERED.length)return alert('مفيش بيانات مطابقة للتصدير.');
   const safeName=QUERY_ACTIVE.replace(/[\\/:*?"<>|]/g,'_');
   const headerKeys=data.headers.map(queryHeaderKey),requestedOfficeIndex=headerKeys.findIndex(header=>header.includes('مكتبطلبات')&&header.includes('حضورالمحاضره'));
   const officeIndex=requestedOfficeIndex>=0?requestedOfficeIndex:headerKeys.findIndex(header=>header.includes('مكتب')||header.includes('office'));
@@ -6895,6 +6938,7 @@ function queryExport(){
 $('queriesB').onclick=queryOpen;$('queryClose').onclick=queryClose;$('queryRefresh').onclick=()=>QUERY_ACTIVE&&querySet(QUERY_ACTIVE,true);
 $('queryTabs').onclick=e=>{const button=e.target.closest('[data-query-sheet]');if(button)querySet(button.dataset.querySheet)};
 $('querySearch').oninput=()=>{QUERY_PAGE=0;queryRender()};
+$('queryAct').onchange=()=>{QUERY_PAGE=0;queryRender()};
 ['queryDateFrom','queryDateTo'].forEach(id=>$(id).onchange=()=>{QUERY_PAGE=0;queryRender()});
 $('querySupervisorToggle').onclick=()=>{
   const menu=$('querySupervisorMenu'),open=menu.style.display!=='block';
