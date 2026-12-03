@@ -3884,14 +3884,20 @@ function cairoDayStart(now=Date.now()){
 let SUP_GEO=null,SUP_GEO_ANY=new Map(),SUP_GEO_NAMES={};
 try{SUP_GEO_NAMES=JSON.parse(localStorage.getItem('supGeoNames')||'{}')||{}}catch(e){SUP_GEO_NAMES={}}
 function supGeoKey(lat,lon){return (+lat).toFixed(3)+','+(+lon).toFixed(3)}
+/* 3 Dec: a fix the device itself reports as vague is not a location. Above 2 km is unusable (no dot), 100 m - 2 km is shown as approximate. */
+function geoAcc(g){const a=Number(g&&g.acc);return Number.isFinite(a)&&a>0?a:null}
+function geoUnusable(g){const a=geoAcc(g);return a!==null&&a>2000}
+function geoRough(g){const a=geoAcc(g);return a!==null&&a>100&&a<=2000}
 function supGeoAgo(ts){const m=Math.max(0,Math.round((Date.now()-ts)/60000));if(m<1)return 'دلوقتي';if(m<60)return 'من '+NF(m)+' د';const h=Math.round(m/60);if(h<24)return 'من '+NF(h)+' س';return 'من '+NF(Math.round(h/24))+' يوم'}
 function loginAuditGeoFor(person){if(!SUP_GEO)return null;for(const u of person.usernames){const g=SUP_GEO.get(String(u).trim().toLowerCase());if(g)return g}/* 3 Dec: no location TODAY - fall back to the last one we have, marked so the cell can say how old it is */for(const u of person.usernames){const g=SUP_GEO_ANY.get(String(u).trim().toLowerCase());if(g)return Object.assign({},g,{_stale:true})}return null}
 function loginAuditLocCell(person){
   const g=loginAuditGeoFor(person);
   if(!g)return '<td class="login-audit-loc" title="'+(SUP_GEO?'مفيش موقع متسجل خالص — المشرف لسه مفتحش الداشبورد من موبايله أو مش مسموح له بالموقع':'جارٍ تحميل المواقع')+'">'+(SUP_GEO?'—':'…')+'</td>';
   const key=supGeoKey(g.lat,g.lon),nm=SUP_GEO_NAMES[key];
-  const stale=!!g._stale;
-  return '<td class="login-audit-loc" data-geo="'+key+'" data-lat="'+(+g.lat)+'" data-lon="'+(+g.lon)+'"'+(stale?' title="آخر موقع متسجل (مش النهاردة)"':'')+'><span class="lal-name">'+esc(nm||'…')+'</span><br><small class="sub"'+(stale?' style="opacity:.75"':'')+'>'+esc(supGeoAgo(+g.ts))+'</small></td>';
+  const stale=!!g._stale,bad=geoUnusable(g),rough=geoRough(g),acc=geoAcc(g);
+  const badge=bad?' <small class="sub" style="color:var(--bad)">⚠️ غير دقيق</small>':(rough?' <small class="sub" style="opacity:.8">تقريبي</small>':'');
+  const title=bad?'دقة الموقع ضعيفة ('+Math.round(acc/1000)+' كم) — النقطة مش معروضة على الخريطة':(stale?'آخر موقع متسجل (مش النهاردة)':'');
+  return '<td class="login-audit-loc" data-geo="'+key+'" data-lat="'+(+g.lat)+'" data-lon="'+(+g.lon)+'"'+(title?' title="'+title+'"':'')+'><span class="lal-name">'+esc(nm||'…')+'</span><br><small class="sub"'+(stale?' style="opacity:.75"':'')+'>'+esc(supGeoAgo(+g.ts))+'</small>'+badge+'</td>';
 }
 async function loginAuditGeoFetchName(lat,lon){
   const key=supGeoKey(lat,lon);if(SUP_GEO_NAMES[key])return SUP_GEO_NAMES[key];
@@ -7488,8 +7494,9 @@ function captureGeo(force){
 function captureGeoNow(){
  try{
   const send=pos=>{try{api('/api/geo',{method:'POST',body:{lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy}}).catch(()=>{})}catch(e){}};
-  const retry=()=>{setTimeout(()=>{try{navigator.geolocation.getCurrentPosition(send,()=>{},{timeout:20000,maximumAge:600000})}catch(e){}},6000)};
-  navigator.geolocation.getCurrentPosition(send,retry,{timeout:20000,maximumAge:600000});
+  const OPTS={enableHighAccuracy:true,timeout:20000,maximumAge:60000};
+  const retry=()=>{setTimeout(()=>{try{navigator.geolocation.getCurrentPosition(send,()=>{},OPTS)}catch(e){}},6000)};
+  navigator.geolocation.getCurrentPosition(send,retry,OPTS);
  }catch(e){}
 }
 function startGeoLoop(){
@@ -8062,9 +8069,10 @@ async function supAvatarsLoad(){
 }
 async function loadSupMapPins(){
  try{
-  const d=await api('/api/geo');const dayStart=cairoDayStart(),items=(d.items||[]).filter(g=>+g.ts>=dayStart);
+  const d=await api('/api/geo');const dayStart=cairoDayStart(),today=(d.items||[]).filter(g=>+g.ts>=dayStart);
+  const skipped=today.filter(geoUnusable).length,items=today.filter(g=>!geoUnusable(g));
   for(const m of SUP_MAP_MARKERS)m.remove();SUP_MAP_MARKERS=[];
-  if(!items.length){$('supMapStatus').textContent='مفيش مواقع متسجلة النهاردة (من نص الليل) — بتتسجل تلقائياً مع كل تسجيل دخول بعد ما المشرف يوافق على إذن الموقع.';return}
+  if(!items.length){$('supMapStatus').textContent=skipped?'مفيش مواقع دقيقة النهاردة — فيه '+skipped+' موقع دقة ضعيفة (أكبر من ٢ كم) مش معروض على الخريطة.':'مفيش مواقع متسجلة النهاردة (من نص الليل) — بتتسجل تلقائياً مع كل تسجيل دخول بعد ما المشرف يوافق على إذن الموقع.';return}
   const pts=[];const groups=[];
   for(const g of items){
    const lon=+g.lon,lat=+g.lat;if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)continue;
@@ -8081,7 +8089,7 @@ async function loadSupMapPins(){
   supAvatarsLoad();
   if(pts.length>1){const b=new maplibregl.LngLatBounds(pts[0],pts[0]);for(const c of pts)b.extend(c);SUP_MAP.fitBounds(b,{padding:70,maxZoom:12})}
   else SUP_MAP.jumpTo({center:pts[0],zoom:12});
-  $('supMapStatus').textContent='عدد المواقع المسجلة: '+items.length+' — دوس على أي 📍 لعرض التفاصيل.';
+  $('supMapStatus').textContent='عدد المواقع المسجلة: '+items.length+' — دوس على أي 📍 لعرض التفاصيل.'+(skipped?' · '+skipped+' موقع دقة ضعيفة (أكبر من ٢ كم) مش معروض على الخريطة.':'');
  }catch(e){$('supMapStatus').textContent='تعذّر تحميل المواقع: '+(e.message||e)}
 }
 function syncNavGroups(){
