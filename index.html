@@ -1316,6 +1316,14 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 <style id="chatHideCss">/* 3 Dec: chat menu button hidden for everyone for now (feature and data untouched). To bring it back delete this style block. */#chatB{display:none!important}</style>
 <style id="perfMoreCss">#performanceReportsContent>.c8{grid-column:span 8!important}#performanceReportsContent>#groupAnalysisCard,#performanceReportsContent>#hoursCard{grid-column:1/-1!important}@media(max-width:699px){#performanceReportsContent>.c8{grid-column:1/-1!important}}</style>
 <style id="idlePageCss">#idleContent #md{position:static!important;inset:auto!important;background:none!important;z-index:auto!important;padding:0!important;overflow:visible!important;margin-bottom:12px}#idleContent #md .card{max-width:none!important;margin:0!important}#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
+<style id="dateFixCss">/* 3 Dec: equal-size date/filter controls (iOS gives date inputs their own width and rows aligned by label height) */
+#queryFilters,.ded-filters{align-items:end}
+#queryFilters>div,.ded-filters>div{min-width:0}
+#queryFilters input,#queryFilters select,#queryFilters .btn,.ded-filters input,.ded-filters select,.ded-filters .btn,#querySearchRow input{box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;margin:0}
+#queryFilters input[type=date],#queryFilters input[type=month],.ded-filters input[type=date],.ded-filters input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:center;padding-inline:6px;line-height:42px}
+#queryFilters input[type=date]::-webkit-date-and-time-value,.ded-filters input[type=month]::-webkit-date-and-time-value,.ded-filters input[type=date]::-webkit-date-and-time-value{text-align:center;min-height:1.2em}
+#querySearchRow input{flex:1 1 100%}
+</style>
 <style id="supNoFilterCss">.sup-nofilter{display:none!important}</style>
 <style id="navUniformCss">/* 3 Dec: every full-menu row has the same fixed height (a wrapped/odd row could grow on iPhone); strip icons are centered in a fixed box with a forced color-emoji font. Target (tgB) is hidden by the off-all class: to bring it back remove "off-all" from the tgB button. */
 html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn{height:48px;min-height:48px;max-height:48px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;box-sizing:border-box}
