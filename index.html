@@ -1323,6 +1323,7 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 #querySearchRow input{flex:1 1 100%}
 </style>
 <style id="supNoFilterCss">.sup-nofilter{display:none!important}</style>
+<style id="navGroupCss">.nav-group.nav-group-empty{display:none!important}</style>
 <style id="navAccCss">/* 3 Dec (branch): profile photo + bell as round icon buttons in the menu header */
 .nav-acc{position:relative;width:38px;height:38px;min-height:38px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;font-size:18px;overflow:visible!important}
 .nav-acc img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
@@ -7344,7 +7345,8 @@ function desktopToast(items){
 document.addEventListener('click',()=>{try{if(typeof Notification!=='undefined'&&Notification.permission==='default')Notification.requestPermission()}catch(e){}},{once:true});
 
 /* header icons: show when the old rows would show; photo loaded once; bell badge mirrors the notification badge */
-function navAccSync(){try{const p=$('navProfIcon'),b=$('navBellIcon');if(!p||!b)return;const on=!!CUR&&CUR.r!=='legal';p.style.display=on&&$('profileB')&&$('profileB').style.display!=='none'?'':'none';b.style.display=on&&$('notifB')&&$('notifB').style.display!=='none'?'':'none';const src=$('notifBadge');if(src){const t=src.textContent.trim();$('navBellBadge').textContent=t;$('navBellBadge').style.display=t&&src.style.display!=='none'?'':'none'}}catch(e){}}
+function navGroupsSweep(){try{document.querySelectorAll('#navDrawer .nav-group').forEach(g=>{const any=[...g.querySelectorAll('.btn')].some(b=>b.style.display.replace(/\s/g,'')!=='display:none'&&b.style.display!=='none'&&!b.classList.contains('off-all')&&!b.classList.contains('tab-off-sup'));g.classList.toggle('nav-group-empty',!any)})}catch(e){}}
+function navAccSync(){navGroupsSweep();try{const p=$('navProfIcon'),b=$('navBellIcon');if(!p||!b)return;const on=!!CUR&&CUR.r!=='legal';p.style.display=on&&$('profileB')&&$('profileB').style.display!=='none'?'':'none';b.style.display=on&&$('notifB')&&$('notifB').style.display!=='none'?'':'none';const src=$('notifBadge');if(src){const t=src.textContent.trim();$('navBellBadge').textContent=t;$('navBellBadge').style.display=t&&src.style.display!=='none'?'':'none'}}catch(e){}}
 async function navAccPhoto(){try{const d=await api('/api/auth/profile/photo');if(d&&d.photo){$('navProfImg').src=d.photo;$('navProfImg').style.display='block';$('navProfFb').style.display='none'}}catch(e){}}
 try{new MutationObserver(navAccSync).observe($('notifBadge'),{childList:true,characterData:true,subtree:true,attributes:true});new MutationObserver(navAccSync).observe($('profileB'),{attributes:true});new MutationObserver(navAccSync).observe($('notifB'),{attributes:true})}catch(e){}
 setInterval(navAccSync,2000);
