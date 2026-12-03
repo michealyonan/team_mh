@@ -1455,7 +1455,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
  .nav-drawer.collapsed .nav-drawer-links .btn,html.navDock #navDrawer .nav-drawer-links .btn{display:block!important;text-align:center!important;padding:0!important;min-height:44px;height:44px;line-height:44px;font-size:0!important;overflow:hidden;width:100%;min-width:0}
  .nav-drawer.collapsed .nav-drawer-links .btn::first-letter,html.navDock #navDrawer .nav-drawer-links .btn::first-letter{font-size:20px}
  .nav-drawer.collapsed .nav-drawer-links .btn::after,.nav-drawer.collapsed .tab-eye,html.navDock #navDrawer .nav-drawer-links .btn::after,html.navDock #navDrawer .tab-eye{display:none!important}
- .nav-drawer.collapsed .nav-drawer-links .btn[style*="display:none"],html.navDock #navDrawer .nav-drawer-links .btn[style*="display:none"]{display:none!important}
+ .nav-drawer.collapsed .nav-drawer-links .btn:is([style*="display:none"],[style*="display: none"],[hidden]),html.navDock #navDrawer .nav-drawer-links .btn:is([style*="display:none"],[style*="display: none"],[hidden]){display:none!important}
 }
 /* pinned: every full-screen page/dialog opens beside the menu, not over it */
 </style>
