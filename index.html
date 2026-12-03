@@ -6857,9 +6857,11 @@ function queryActBuild(){
   const map=new Map;
   for(const p of parts){
     const hk=p.headers.map(x=>String(x||'').toLowerCase().replace(/\s+/g,''));
-    const iN=hk.findIndex(x=>x.includes('nationalid')||x.includes('رقمالبطاقه')||x.includes('رقمالبطاقة')),iR=hk.findIndex(x=>x==='riderid'||x.startsWith('riderid'));
+    const iN=hk.findIndex(x=>x.includes('nationalid')||x.includes('رقمالبطاقه')||x.includes('رقمالبطاقة')),iR=hk.findIndex(x=>x==='riderid'||x.startsWith('riderid')),iS=hk.findIndex(x=>x==='status'||x==='statusdesc');
     if(iN<0||iR<0)continue;
     for(const row of p.rows){
+      /* 3 Dec: a Rejected row never counts as activated, even when it carries a Rider ID */
+      if(iS>=0&&String(row[iS]||'').trim().toLowerCase()==='rejected')continue;
       const k=queryNid(row[iN]),rid=String(row[iR]||'').trim();
       if(k.length>=10&&rid&&!map.has(k))map.set(k,rid);
     }
