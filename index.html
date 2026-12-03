@@ -1323,6 +1323,7 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 #querySearchRow input{flex:1 1 100%}
 </style>
 <style id="supNoFilterCss">.sup-nofilter{display:none!important}</style>
+<style id="outMoveCss">body:not(.legal-mode) #out{display:none!important}/* restore: delete this style and navLogoutB button */</style>
 <style id="navNoTitlesCss">/* 3 Dec: no section titles in the menu (user). To bring them back delete this style block. */.nav-group-title{display:none!important}.nav-drawer-links .nav-group{display:grid;gap:8px;margin:0!important}</style>
 <style id="navGroupCss">.nav-group.nav-group-empty{display:none!important}</style>
 <style id="navAccCss">/* 3 Dec (branch): profile photo + bell as round icon buttons in the menu header */
@@ -1552,6 +1553,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
     <button class="btn off-all" id="notifB" type="button" style="display:none" onclick="toggleNavDrawer(false);$('notifModal').style.display='';loadNotifs(true)">🔔 الإشعارات <span id="notifBadge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;margin-inline-start:6px"></span></button>
    </div>
   </nav>
+  <button class="btn" id="navLogoutB" type="button" style="width:100%;margin-top:10px;min-height:48px" onclick="toggleNavDrawer(false);$('out').click()">🚪 خروج</button>
  </aside>
 </div>
  <div id="chatModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:75;overflow:auto;padding:12px" onclick="if(event.target===this)closeChat()">
