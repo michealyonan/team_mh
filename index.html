@@ -1312,6 +1312,7 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 @media(max-width:699px){html.navDock:not(.lg-open) #mkPanel,html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:78px;width:min(380px,calc(100vw - 86px))}}
 @keyframes rfSpin{to{transform:rotate(360deg)}}#rf .rf-spin{display:inline-block;animation:rfSpin .9s linear infinite}#rf.rf-busy{opacity:.9;cursor:progress}</style>
 <style id="idlePageCss">#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
+<style id="navIconCss">/* 3 Dec: the strip icon is its own element (not ::first-letter, which iOS dropped for some emoji such as the payout one) */.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{font-size:20px!important;line-height:44px;display:inline-block;white-space:nowrap;color:inherit}</style>
 </head>
 <body>
 <div id="bootSplash" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 20%,#1d3c6a 0,#111b30 38%,#0b0f19 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#eaf4ff"><img src="./logo-splash.jpg?v=1" alt="TEAM MH" width="672" height="410" decoding="async" style="display:block;width:clamp(120px,30vw,160px);height:auto;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:splashPulse 1.8s ease-in-out infinite"><div style="font-weight:800;font-size:17px">أهلًا بيك</div><div style="font-size:13px;opacity:.75">جاري التحميل…</div></div>
@@ -7689,7 +7690,7 @@ function syncNavGroups(){
  document.querySelectorAll('#navDrawer .nav-drawer-links .btn').forEach(b=>{const hit=!q||b.textContent.includes(q);b.classList.toggle('navHide',!hit)});
  document.querySelectorAll('#navDrawer .nav-group').forEach(g=>{const any=[...g.querySelectorAll('.btn')].some(b=>b.style.display!=='none'&&!b.classList.contains('navHide'));g.style.display=any?'':'none'});
 }
-function navWrapLabels(){document.querySelectorAll('.nav-drawer-links .btn').forEach(b=>{if(b.querySelector('.nav-lb'))return;b.innerHTML=b.innerHTML.replace(/^((?:\p{Extended_Pictographic}\uFE0F?\u200D?|\s)+)([\s\S]*)$/u,'$1<span class="nav-lb">$2</span>')})}
+function navWrapLabels(){document.querySelectorAll('.nav-drawer-links .btn').forEach(b=>{if(b.querySelector('.nav-lb'))return;b.innerHTML=b.innerHTML.replace(/^((?:\p{Extended_Pictographic}\uFE0F?\u200D?|\s)+)([\s\S]*)$/u,'<span class="nav-ic">$1</span><span class="nav-lb">$2</span>')})}
 function toggleNavRail(){const d=$('navDrawer');if(!d)return;const on=!d.classList.contains('collapsed');d.classList.toggle('collapsed',on);$('navCollapse').setAttribute('aria-pressed',String(on));try{localStorage.setItem('navRail',on?'1':'')}catch(e){}}
 navWrapLabels();try{if(localStorage.getItem('navRail')==='1'){const d=$('navDrawer');if(d){d.classList.add('collapsed');$('navCollapse').setAttribute('aria-pressed','true')}}}catch(e){}
 function toggleNavDrawer(open){
