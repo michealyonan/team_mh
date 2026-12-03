@@ -4654,8 +4654,7 @@ async function tgShow(){
 async function tgCheck(){const v=$('tgpi').value;let ok=false;try{ok=(await tgSha('tgpw|'+v))===TGPH}catch(e){}
   if(!ok){$('tgpe').textContent='❌ الباسورد غلط';$('tgpi').select();return}
   TGOK=true;$('tgpm').style.display='none';$('tgpi').value='';tgShow()}
-$('tgB').onclick=()=>{if(!CUR||CUR.r!=='admin')return;if(TGOK)return tgShow();
-  $('tgpi').value='';$('tgpe').textContent='';$('tgpm').style.display='flex';setTimeout(()=>$('tgpi').focus(),50)};
+$('tgB').onclick=()=>{if(!CUR||CUR.r!=='admin')return;TGOK=true;tgShow()};
 $('tgpok').onclick=tgCheck;$('tgpc').onclick=()=>$('tgpm').style.display='none';
 $('tgpi').onkeydown=e=>{if(e.key==='Enter')tgCheck()};
 $('tgpe2').onclick=()=>{const i=$('tgpi');i.type=i.type==='password'?'text':'password'};
