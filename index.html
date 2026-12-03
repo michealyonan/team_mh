@@ -1316,6 +1316,7 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 <style id="chatHideCss">/* 3 Dec: chat menu button hidden for everyone for now (feature and data untouched). To bring it back delete this style block. */#chatB{display:none!important}</style>
 <style id="perfMoreCss">#performanceReportsContent>.c8{grid-column:span 8!important}#performanceReportsContent>#groupAnalysisCard,#performanceReportsContent>#hoursCard{grid-column:1/-1!important}@media(max-width:699px){#performanceReportsContent>.c8{grid-column:1/-1!important}}</style>
 <style id="idlePageCss">#idleContent #md{position:static!important;inset:auto!important;background:none!important;z-index:auto!important;padding:0!important;overflow:visible!important;margin-bottom:12px}#idleContent #md .card{max-width:none!important;margin:0!important}#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
+<style id="supNoFilterCss">.sup-nofilter{display:none!important}</style>
 <style id="navUniformCss">/* 3 Dec: every full-menu row has the same fixed height (a wrapped/odd row could grow on iPhone); strip icons are centered in a fixed box with a forced color-emoji font. Target (tgB) is hidden by the off-all class: to bring it back remove "off-all" from the tgB button. */
 html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn{height:48px;min-height:48px;max-height:48px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn .nav-lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -2575,7 +2576,7 @@ function updateLiveRoleControls(user=CUR){
   document.querySelectorAll('.live-manager-action').forEach(button=>button.style.display=allowed?'':'none');
   document.querySelectorAll('.live-supervisor-action').forEach(button=>button.style.display=supervisor?'':'none');
   document.querySelectorAll('.live-monitor-action').forEach(button=>button.style.display=monitor?'':'none');
-  $('liveMonitorLogout').style.display=monitor?'':'';
+  $('liveMonitorLogout').style.display=monitor?'':'none';
   if(!monitor){
     $('liveAllStatusSummary').style.display='none';$('liveZoneStatusSummary').style.display='none';
     $('liveAllStatusToggle').setAttribute('aria-expanded','false');$('liveZoneStatusToggle').setAttribute('aria-expanded','false');
@@ -3077,7 +3078,10 @@ function setSel(id,list,all){
     if(equivalent)s.value=equivalent;
   }
 }
+const SUP_HIDE_FILTERS=['mainZoneGroup','fm','tgGroup','deductionsManager'];
+function supHideFilters(){try{const sup=!!CUR&&CUR.r==='sup';for(const id of SUP_HIDE_FILTERS){const s=$(id);if(!s)continue;let e=s;while(e&&!(e.tagName==='DIV'&&e.querySelector(':scope>label')))e=e.parentElement;if(e)e.classList.toggle('sup-nofilter',sup);if(sup&&filterValues(id).length)setFilterValues(id,[])}}catch(e){}}
 function fillOpts(){
+  supHideFilters();
   // 2 Dec (Micheal): an area manager (or supervisor) only sees the zone groups that contain his own data; admin, GM and monitors see all.
   try{const scoped=CUR&&!CUR.gm&&['manager','sup'].includes(CUR.r);setSel('mainZoneGroup',Object.keys(TG_ZONE_GROUPS).filter(g=>!scoped||ROWS.some(r=>tgGroupHasZone(g,r.z))),'كل المجموعات')}catch(e){}
   const managers=filterValues('fm'),zones=filterValues('fz'),groups=filterValues('mainZoneGroup');
@@ -3998,7 +4002,7 @@ async function toggleTabHidden(tab){if(tab==='live')return;
   try{await api('/api/ui/tabs',{method:'POST',body:{hidden:HIDDEN_TABS}})}catch(e){alert('تعذّر حفظ الإخفاء: '+authErr(e));await loadHiddenTabs();applyHiddenTabs()}
 }
 
-const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if((x.r==='sup'||x.r==='manager')&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
+const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);supHideFilters();const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if((x.r==='sup'||x.r==='manager')&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
   const canViewSupervisorCharts=['admin','manager'].includes(x.r);
   $('supervisorPerformanceCard').style.display=canViewSupervisorCharts?'':'none';
   $('supervisorHoursCard').style.display=canViewSupervisorCharts?'':'none';
@@ -6383,6 +6387,7 @@ function deductionsOpen(){
   }else if(!$('deductionsMonth').value){
     const now=new Date();$('deductionsMonth').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   }
+  supHideFilters();
   $('deductions').style.display='block';document.body.style.overflow='hidden';try{syncQueriesEntry()}catch(e){}
   deductionsSetTab(DEDUCTIONS_ACTIVE,true);
 }
