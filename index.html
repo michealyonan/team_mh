@@ -1338,6 +1338,17 @@ html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn:is([style*
 .nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{display:block!important;width:100%;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:20px!important;line-height:42px;letter-spacing:0;text-indent:0;overflow:visible}
 </style>
 <style id="navIconCss">/* 3 Dec: the strip icon is its own element (not ::first-letter, which iOS dropped for some emoji such as the payout one) */.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{font-size:20px!important;line-height:44px;display:inline-block;white-space:nowrap;color:inherit}</style>
+<style id="dockWideCss">/* 3 Dec (Windows app): on a wide window the pinned or collapsed menu buttons were 68 to 92px tall. Normal 48px rows now. Phones are untouched (min-width 700px only). To undo delete this style block. */
+@media(min-width:700px){
+html.navDock #navDrawer:not(.collapsed) .nav-drawer-links .btn:not([style*="display:none"]):not([style*="display: none"]):not([hidden]):not(.off-all):not(.tab-off-sup):not(#usrB):not(#supRepB):not(#loginAuditB):not(#themeB){display:flex!important;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;height:48px!important;min-height:48px!important;max-height:48px!important;padding:0 14px!important;text-align:start!important;font-size:13px!important;line-height:1.2!important;white-space:nowrap;overflow:hidden}
+html.navDock #navDrawer:not(.collapsed) .nav-drawer-links .btn .nav-ic{display:inline-block!important;width:auto!important;flex:0 0 auto;font-size:18px!important;line-height:1!important;text-align:center}
+html.navDock #navDrawer:not(.collapsed) .nav-drawer-links .btn .nav-lb{display:inline!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.navDock #navDrawer:not(.collapsed) .nav-search{display:block!important}
+html.navDock #navDrawer:not(.collapsed) .nav-drawer-heading h2{display:block!important}
+.nav-drawer.collapsed .nav-drawer-links .btn:not([style*="display:none"]):not([style*="display: none"]):not([hidden]):not(.off-all):not(.tab-off-sup):not(#usrB):not(#supRepB):not(#loginAuditB):not(#themeB){height:48px!important;min-height:48px!important;max-height:48px!important;padding:0 4px!important;display:flex!important;align-items:center;justify-content:center}
+.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic{line-height:1!important;font-size:20px!important;width:auto!important}
+}
+</style>
 </head>
 <body>
 <script id="appDialogJs">/* styled in-app alert (replaces native browser alert); restore: delete this script */
