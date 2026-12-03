@@ -6101,7 +6101,8 @@ $('bookingNext').onclick=()=>{if((BOOKING_PAGE+1)*BOOKING_PAGE_SIZE<BOOKING_VISI
 
 /* ================= الاستقطاعات ================= */
 const DEDUCTIONS_SHEET_ID='1CGoU4pR3tjAmi81hIU_z7qQyVD6rFb8OrbPEQzykcqQ';
-const DEDUCTIONS_SHEETS=['رد الاوردرات','رد اوردرات الشريك','الاستقطاعات'];
+/* 3 Dec: partner tab hidden at the user's request. To restore, put 'رد اوردرات الشريك' back between the two names. */
+const DEDUCTIONS_SHEETS=['رد الاوردرات',/*'رد اوردرات الشريك',*/'الاستقطاعات'];
 const LEGACY_DEDUCTIONS_SHEET_ID='1_80LVAdt68HgKKvODqDZeIo29zVTxNb2fzJh6xmUfD8';
 const LEGACY_DEDUCTIONS_SHEET_GID='475252173';
 const DEDUCTIONS_PAGE_SIZE=50;
