@@ -2083,6 +2083,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <span class="ded-actions"><button class="btn" id="deductionsExport" disabled>⬇ تصدير CSV</button><button class="btn pr" id="deductionsRefresh">🔄 تحديث</button><button class="btn" id="deductionsClose">✕ إغلاق</button></span>
   </div>
   <div id="deductionsMessage" role="status" aria-live="polite"></div>
+  <div class="card" id="dedSwitch"><div class="chips" role="tablist" aria-label="الشركة والاستعلامات"><button class="chip on" type="button" role="tab" aria-selected="true">🏢 الشركة</button><button class="chip" type="button" role="tab" aria-selected="false" id="dedSwQ" onclick="swToQueries()" style="display:none">📨 الاستعلامات</button></div></div>
   <div class="card"><div class="sub" style="margin-bottom:6px">اختار نوع الطلب:</div><div class="chips" id="deductionsTabs" role="tablist" aria-label="أنواع طلبات الشركة"></div></div>
   <div class="card">
    <div class="filters ded-filters">
@@ -2165,6 +2166,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
     <button class="btn" id="queryClose">✕ إغلاق</button>
    </span>
   </div>
+  <div class="card" id="qSwitch" style="display:none"><div class="chips" role="tablist" aria-label="الشركة والاستعلامات"><button class="chip" type="button" role="tab" aria-selected="false" onclick="swToCompany()">🏢 الشركة</button><button class="chip on" type="button" role="tab" aria-selected="true">📨 الاستعلامات</button></div></div>
   <div class="card"><div class="sub" style="margin-bottom:6px">اختار التابة لعرض بياناتها:</div><div class="chips" id="queryTabs"></div></div>
   <div class="card" id="querySupervisorSummaryCard" style="display:none"><div class="sub" style="margin-bottom:7px">👷 عدد السجلات لكل مشرف حسب الفلاتر الحالية</div><div id="querySupervisorSummary"></div></div>
   <div class="card">
@@ -3907,7 +3909,14 @@ const TAB_DEFS=[['legal',['legalNavB','legalB']],['hiring',['hiringNavB','hiring
 let HIDDEN_TABS=[];
 let TAB_ORDER=[];
 async function loadHiddenTabs(){try{const d=await api('/api/ui/tabs');HIDDEN_TABS=Array.isArray(d.hidden)?d.hidden:[];TAB_ORDER=Array.isArray(d.order)?d.order:[]}catch(e){/* fail CLOSED (2 Dec): if the setting can't be read, hide the admin-hidden tabs for non-admins instead of showing everything */HIDDEN_TABS=['shiftcmd','riderMap','legal','live'];TAB_ORDER=[];setTimeout(()=>{loadHiddenTabs().then(()=>{try{applyHiddenTabs();renderLive()}catch(x){}})},4000)}}
-function applyHiddenTabs(){
+/* 3 Dec: الاستعلامات now lives as a tab next to الشركة (switch at the top of both pages). Its own menu button is hidden only when the user can reach the company page and the queries tab is not eye-hidden, so nobody loses access. */
+function queriesVisible(){const b=$('queriesB');return !!b&&b.style.display!=='none'}
+function companyVisible(){const b=$('dedB');return !!b&&b.style.display!=='none'}
+function syncQueriesEntry(){const q=$('queriesB');if(!q)return;q.classList.toggle('off-all',queriesVisible()&&companyVisible());const a=$('dedSwQ');if(a)a.style.display=queriesVisible()&&companyVisible()?'':'none';const s=$('qSwitch');if(s)s.style.display=queriesVisible()&&companyVisible()?'':'none'}
+function swToQueries(){deductionsClose();queryOpen()}
+function swToCompany(){queryClose();deductionsOpen()}
+function applyHiddenTabs(){applyHiddenTabs0();syncQueriesEntry()}
+function applyHiddenTabs0(){
   const adm=!!CUR&&CUR.r==='admin';
   for(const [tab,ids] of TAB_DEFS){
     const hidden=HIDDEN_TABS.includes(tab);
@@ -6357,7 +6366,7 @@ function deductionsOpen(){
   }else if(!$('deductionsMonth').value){
     const now=new Date();$('deductionsMonth').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   }
-  $('deductions').style.display='block';document.body.style.overflow='hidden';
+  $('deductions').style.display='block';document.body.style.overflow='hidden';try{syncQueriesEntry()}catch(e){}
   deductionsSetTab(DEDUCTIONS_ACTIVE,true);
 }
 function deductionsClose(){$('deductions').style.display='none';document.body.style.overflow=''}
@@ -6769,7 +6778,7 @@ function queryOpen(){
   const toInputDate=date=>date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
   if(!$('queryDateFrom').value)$('queryDateFrom').value=toInputDate(monthStart);
   if(!$('queryDateTo').value)$('queryDateTo').value=toInputDate(monthEnd);
-  $('queries').style.display='flex';document.body.style.overflow='hidden';
+  $('queries').style.display='flex';document.body.style.overflow='hidden';try{syncQueriesEntry()}catch(e){}
   if(!QUERY_ACTIVE)querySet(QUERY_SHEETS[0]);else{querySetTabs();queryRender()}
 }
 function queryClose(){$('queries').style.display='none';$('querySupervisorMenu').style.display='none';$('querySupervisorToggle').setAttribute('aria-expanded','false');document.body.style.overflow=''}
