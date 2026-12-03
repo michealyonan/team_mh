@@ -6924,9 +6924,40 @@ async function queryActLoad(){
     if(QUERY_ACTIVE===QUERY_ACT_TAB&&$('queries').style.display==='flex')queryRender();
   }catch(e){}finally{QUERY_ACT_LOADING=false}
 }
+/* 3 Dec: every tab keeps its own period and search. Switching tabs saves the current tab's state and
+   restores the target tab's own values instead of carrying one filter across all of them. */
+const QUERY_TAB_STATE=new Map;
+function querySaveTabState(){
+  if(!QUERY_ACTIVE)return;
+  QUERY_TAB_STATE.set(QUERY_ACTIVE,{
+    from:$('queryDateFrom').value,to:$('queryDateTo').value,
+    search:$('querySearch').value,
+    act:$('queryAct').value,
+    office:filterValues('queryOffice'),
+    sups:[...QUERY_SUPERVISORS_SELECTED]
+  });
+}
+function queryRestoreTabState(name){
+  const state=QUERY_TAB_STATE.get(name);
+  if(!state)return false;
+  $('queryDateFrom').value=state.from;$('queryDateTo').value=state.to;
+  $('querySearch').value=state.search;$('queryAct').value=state.act;
+  setFilterValues('queryOffice',state.office||[]);
+  QUERY_SUPERVISORS_SELECTED.clear();QUERY_SUPERVISORS_DRAFT.clear();
+  for(const key of state.sups||[])QUERY_SUPERVISORS_SELECTED.add(key);
+  return true;
+}
+function queryDefaultDates(){
+  const now=new Date(),toInput=date=>date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+  $('queryDateFrom').value=toInput(new Date(now.getFullYear(),now.getMonth(),1));
+  $('queryDateTo').value=toInput(new Date(now.getFullYear(),now.getMonth()+1,0));
+}
 async function querySet(name,force=false){
   if(!QUERY_SHEETS.includes(name))return;
-  QUERY_ACTIVE=name;QUERY_PAGE=0;QUERY_DUP_ONLY=false;$('querySearch').value='';$('querySupervisorSearch').value='';QUERY_SUPERVISORS_SELECTED.clear();QUERY_SUPERVISORS_DRAFT.clear();querySetTabs();
+  if(QUERY_ACTIVE&&QUERY_ACTIVE!==name)querySaveTabState();
+  QUERY_ACTIVE=name;QUERY_PAGE=0;QUERY_DUP_ONLY=false;$('querySearch').value='';$('querySupervisorSearch').value='';QUERY_SUPERVISORS_SELECTED.clear();QUERY_SUPERVISORS_DRAFT.clear();
+  if(!queryRestoreTabState(name))queryDefaultDates();
+  querySetTabs();
   if(!QUERY_CACHE[name])QUERY_CACHE[name]=queryReadCache(name);
   if(name===QUERY_ACT_TAB)queryActLoad();
   if(QUERY_CACHE[name]){ $('queryMessage').style.display='none';queryRender();if(!force)return}
