@@ -1282,6 +1282,7 @@ body.legal-mode #navMenuToggle{display:none!important}
 body.legal-mode #legalProfB{display:inline-block!important}
 body.legal-mode #out{display:inline-block!important}
 .tab-hidden-admin{opacity:1}/* admin keeps seeing the item at full strength; the eye glyph shows the state */
+.query-dup{color:#ff3b30!important;font-weight:800}/* same rider raised twice in the same month */
 #navDrawer .btn[draggable="true"]{cursor:grab}
 .btn,.chip{transition:background-color .12s ease,border-color .12s ease,box-shadow .12s ease;position:relative}
 .btn:active:not(:disabled),.chip:active:not(:disabled),.tap-feedback:not(:disabled){background-color:#254967!important;border-color:#67c9f1!important;box-shadow:inset 0 0 0 1px #67c9f155}
@@ -6905,6 +6906,31 @@ async function querySet(name,force=false){
     }
   }
 }
+/* 3 Dec: a supervisor sometimes raises the same rider twice in the same month by mistake.
+   Inside the rows the user is looking at (same filters, same month) a repeated national ID turns red,
+   and a repeated rider name turns red too. Columns are found by header name, so it works on every tab. */
+function queryNameKey(v){return String(v==null?'':v).replace(/[\u0640\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLocaleLowerCase('ar')}
+function queryDupIndexes(data){
+  const hk=data.headers.map(x=>String(x||'').replace(/[\u0640\u064B-\u065F]/g,'').replace(/\s+/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي'));
+  const nid=hk.findIndex(x=>/(ال)?رقمال(قومي|بطاقه|بطاقة)/.test(x)||(x.includes('رقم')&&x.includes('بطاق'))||/national_?id/i.test(x));
+  const name=hk.findIndex((x,i)=>i!==nid&&((x.includes('اسم')&&/طيار|مندوب/.test(x))||/rider_?name/i.test(x)||x.toLowerCase()==='name'));
+  return{nid,name};
+}
+function queryDupMarks(rows,dateIndex,idx){
+  const marks=new Map;
+  if(idx.nid<0&&idx.name<0)return marks;
+  const monthOf=row=>dateIndex<0?'':queryDateValue(row[dateIndex]).slice(0,7);
+  const counts=keyOf=>{const c=new Map;for(const row of rows){const k=keyOf(row);if(!k)continue;const m=monthOf(row)+'|'+k;c.set(m,(c.get(m)||0)+1)}return c};
+  const nidCounts=idx.nid>=0?counts(row=>queryNid(row[idx.nid])):null;
+  const nameCounts=idx.name>=0?counts(row=>queryNameKey(row[idx.name])):null;
+  for(const row of rows){
+    const m=monthOf(row);
+    const nid=idx.nid>=0?queryNid(row[idx.nid]):'',name=idx.name>=0?queryNameKey(row[idx.name]):'';
+    const d={nid:Boolean(nid&&nidCounts.get(m+'|'+nid)>1),name:Boolean(name&&nameCounts.get(m+'|'+name)>1)};
+    if(d.nid||d.name)marks.set(row,d);
+  }
+  return marks;
+}
 function queryRender(){
   const data=queryDataFor(QUERY_ACTIVE);if(!data)return;
   const actOn=data.headers[data.headers.length-1]===QUERY_ACT_HEADER&&QUERY_ACTIVE===QUERY_ACT_TAB;$('queryActFilter').style.display=actOn?'':'none';if(!actOn&&$('queryAct').value)$('queryAct').value='';const actSel=actOn?$('queryAct').value:'';
@@ -6944,12 +6970,13 @@ function queryRender(){
     if(actSel&&!String(row[row.length-1]||'').startsWith(actSel))return false;
     return true;
   });
+  const dupIdx=queryDupIndexes(data),dupMarks=queryDupMarks(QUERY_FILTERED,dateIndex,dupIdx);
   const pageCount=Math.max(1,Math.ceil(QUERY_FILTERED.length/QUERY_PAGE_SIZE));
   QUERY_PAGE=Math.min(QUERY_PAGE,pageCount-1);
   const start=QUERY_PAGE*QUERY_PAGE_SIZE,shown=QUERY_FILTERED.slice(start,start+QUERY_PAGE_SIZE);
   const visibleIndexes=data.headers.map((_,index)=>index).filter(index=>index!==officeIndex);
   $('queryHead').innerHTML='<tr>'+visibleIndexes.map(index=>`<th>${esc(data.headers[index])}</th>`).join('')+'</tr>';
-  $('queryBody').innerHTML=shown.map(row=>'<tr>'+visibleIndexes.map(index=>`<td data-label="${esc(data.headers[index]||'')}">${esc(row[index]||'')}</td>`).join('')+'</tr>').join('')||
+  $('queryBody').innerHTML=shown.map(row=>{const dup=dupMarks.get(row);return '<tr>'+visibleIndexes.map(index=>{const hit=dup&&((index===dupIdx.nid&&dup.nid)||(index===dupIdx.name&&dup.name));return `<td data-label="${esc(data.headers[index]||'')}"${hit?' class="query-dup" title="مكرر في نفس الشهر"':''}>${esc(row[index]||'')}</td>`}).join('')+'</tr>'}).join('')||
     `<tr><td colspan="${visibleIndexes.length}" class="sub">مفيش نتائج مطابقة للبحث</td></tr>`;
   $('queryCount').textContent=NF(QUERY_FILTERED.length)+' نتيجة من '+NF(data.rows.length)+' سجل';
   $('queryPage').textContent=(QUERY_FILTERED.length?start+1:0)+'–'+Math.min(start+QUERY_PAGE_SIZE,QUERY_FILTERED.length)+' من '+NF(QUERY_FILTERED.length)+' · صفحة '+(QUERY_PAGE+1)+' / '+pageCount;
