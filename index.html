@@ -4257,7 +4257,8 @@ async function rejectRec(id){try{await api('/api/auth/admin/recoveries/reject',{
 const showLoginPanel=id=>{['lf','fa','fo','ff'].forEach(k=>{const el=$(k);if(el)el.style.display=k===id?'':'none'})};
 function closeLoginAuditGate(){$('loginAuditGate').style.display='none';$('loginAuditPassword').value='';$('loginAuditGateError').textContent=''}
 function openLoginAuditGate(){if(!CUR||CUR.r!=='admin')return;$('loginAuditPassword').value='';$('loginAuditGateError').textContent='';$('loginAuditGate').style.display='flex';$('loginAuditPassword').focus()}
-$('loginAuditB').onclick=openLoginAuditGate;
+/* password gate disabled (Micheal 52123508); restore: onclick=openLoginAuditGate */
+$('loginAuditB').onclick=()=>{if(!CUR||CUR.r!=='admin')return;$('loginAuditModal').style.display='block';loadTodayLoginAudit()};
 $('loginAuditGateForm').addEventListener('submit',e=>{
   e.preventDefault();if(!CUR||CUR.r!=='admin')return closeLoginAuditGate();
   if($('loginAuditPassword').value!=='mh'){$('loginAuditGateError').textContent='كلمة المرور غير صحيحة.';$('loginAuditPassword').select();return}
