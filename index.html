@@ -3149,16 +3149,16 @@ function apply(){
   AGG=list;page=0;
   const ids=new Set(list.map(x=>x.id)),commit=T.p?T.a/T.p*100:0,oph=T.a?T.o/T.a:0,neg=list.filter(x=>x.w<0).length,exs=list.filter(x=>x.left!==null&&x.left<=7).length;
   $('cnt').textContent=NF(fr.length)+' سجل';
-  let svTxt='ساعة';
+  let svVal='—',svTxt='اختار مشرف من الفلتر';
   {const supervisorTotals=new Map;
    fr.forEach(row=>{if(!row.s)return;const key=nameMatchKey(row.s),entry=supervisorTotals.get(key)||{name:row.s,hours:0};entry.hours+=row.a;supervisorTotals.set(key,entry)});
    const supervisorRanking=[...supervisorTotals.values()].sort((x,y)=>y.hours-x.hours||String(x.name).localeCompare(String(y.name),'ar'));
    const cs=(CUR&&CUR.r==='sup')?CUR.s:supervisors.find(supervisor=>supervisorRanking.some(entry=>nameMatchKey(entry.name)===nameMatchKey(supervisor)))||'';
    if(cs){const index=supervisorRanking.findIndex(entry=>nameMatchKey(entry.name)===nameMatchKey(cs)),entry=supervisorRanking[index];
-    if(entry)svTxt='ساعة<br><b style="color:#5eead4">👷 المشرف: '+F1(entry.hours/selectedPeriodDays)+' س/يوم</b>'}}
+    if(entry){svVal=F1(entry.hours/selectedPeriodDays);svTxt='س/يوم'}}}
   const remaining=T.p-T.a,reservedNote=remaining>=0?'متبقي '+FH(remaining)+' ساعة':'تجاوز المحجوز '+FH(-remaining)+' ساعة';
   const K=[['📦 الطلبات',NF(T.o),'مكتملة','--c:var(--pr)'],['⏱ ساعات فعلية',FH(T.a),'من '+FH(T.p)+' محجوز','--c:var(--ok)'],['🗓️ ساعات محجوزة',FH(T.p),reservedNote,'--c:#a78bfa'],['🎯 الالتزام',F1(commit)+'%','فعلي/محجوز','--c:var(--wa)'],['⚡ الإنتاجية',F1(oph),'طلب/ساعة','--c:var(--pu)'],
-   ['🛵 الطيارين',NF(list.length),'عاملين','--c:var(--cy)'],['⌛ متوسط ساعات/طيار',F1(list.length?T.a/list.length:0),svTxt,'--c:#14b8a6'],['☕ الاستراحة',FH(T.b),'ساعة','--c:#f43f5e'],...supervisorTargetKpis(a,b).filter((_,index)=>index!==1||Boolean($('d1').value&&$('d1').value===$('d2').value))];
+   ['🛵 الطيارين',NF(list.length),'عاملين','--c:var(--cy)'],['👷 متوسط المشرف',svVal,svTxt,'--c:#14b8a6'],['☕ الاستراحة',FH(T.b),'ساعة','--c:#f43f5e'],...supervisorTargetKpis(a,b).filter((_,index)=>index!==1||Boolean($('d1').value&&$('d1').value===$('d2').value))];
   [[0,T.o,P.o],[1,T.a,P.a],[2,T.p,P.p],[3,commit,P.p?P.a/P.p*100:0],[4,oph,P.a?P.o/P.a:0]].forEach(([i,c,p])=>{if(p){const d=(c-p)/p*100;K[i][2]=(d>=0?'▲ ':'▼ ')+Math.abs(d).toFixed(1)+'% عن الفترة السابقة'}});
   const canViewTargets=Boolean(CUR&&['admin','manager'].includes(CUR.r));
   $('kpis').innerHTML=K.map((k,index)=>{const targetCard=index>=8&&index<=10;return`<div class="kpi"${targetCard&&canViewTargets?' data-target-details role="button" tabindex="0" aria-label="عرض تفاصيل تارجت المشرفين"':''} style="${k[3]}"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`}).join('');
