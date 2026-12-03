@@ -1867,11 +1867,6 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div class="cp-row"><button class="btn pr" id="cpPrSave" type="button" onclick="cpPricesSave()">💾 حفظ الأسعار</button><span class="cp-st" id="cpPrStatus" role="status"></span></div>
   </div>
 
-  <div class="card cp-card"><h3>👁 ظهور Live للمشرفين</h3>
-   <div class="cp-row"><span id="cpLiveState" class="cp-st"></span><button class="btn" id="cpLiveBtn" type="button" onclick="cpToggleLive()">—</button></div>
-   <div class="sub">الأدمن بيشوف Live دايماً. الزرار ده بيخفي أو بيظهر Live عند المشرفين ومديري المناطق (نفس علامة العين اللي جنب Live).</div>
-  </div>
-
   <div class="card cp-card"><h3>🔔 الإشعارات وقاعدة البيانات</h3>
    <div id="notifAdminRow" style="padding:10px;border:1px solid var(--bd);border-radius:10px">
     <div class="sub" style="margin-bottom:6px">⚙️ تحكم الإشعارات (أدمن)</div>
@@ -3924,7 +3919,7 @@ function scope(rows){if(!CUR||CUR.r==='admin'||CUR.gm)return rows;if(mgrSc())ret
 const TAB_DEFS=[['legal',['legalNavB','legalB']],['hiring',['hiringNavB','hiringB']],['shiftcmd',['shcB']],['chat',['chatB']],['riderDetails',['riderDetailsB']],['riderMap',['riderMapB']],['live',['liveB']],['booking',['bookingDashboardB']],['extend',['extB']],['manualAction',['manualActionB']],['brk',['brkB']],['reports',['reportsB']],['prices',['prB']],['pay',['payB']],['target',['tgB']],['zonePerf',['zpB']],['headcount',['hcB']],['company',['dedB']],['queries',['queriesB']],['whatsapp',['waB']],['users',['usrB']],['loginAudit',['loginAuditB']],['quota',['quotaB']],['theme',['themeB']]];
 let HIDDEN_TABS=[];
 let TAB_ORDER=[];
-async function loadHiddenTabs(){try{const d=await api('/api/ui/tabs');HIDDEN_TABS=Array.isArray(d.hidden)?d.hidden:[];TAB_ORDER=Array.isArray(d.order)?d.order:[]}catch(e){/* fail CLOSED (2 Dec): if the setting can't be read, hide the admin-hidden tabs for non-admins instead of showing everything */HIDDEN_TABS=['shiftcmd','riderMap','legal','live'];TAB_ORDER=[];setTimeout(()=>{loadHiddenTabs().then(()=>{try{applyHiddenTabs();renderLive()}catch(x){}})},4000)}}
+async function loadHiddenTabs(){try{const d=await api('/api/ui/tabs');HIDDEN_TABS=Array.isArray(d.hidden)?d.hidden:[];if(HIDDEN_TABS.includes('live')){HIDDEN_TABS=HIDDEN_TABS.filter(t=>t!=='live');/* Live always visible to supervisors (3 Dec, user): clear the old hide */if(CUR&&CUR.r==='admin'){try{api('/api/ui/tabs',{method:'POST',body:{hidden:HIDDEN_TABS}})}catch(e){}}}TAB_ORDER=Array.isArray(d.order)?d.order:[]}catch(e){/* fail CLOSED (2 Dec): if the setting can't be read, hide the admin-hidden tabs for non-admins instead of showing everything */HIDDEN_TABS=['shiftcmd','riderMap','legal','live'];TAB_ORDER=[];setTimeout(()=>{loadHiddenTabs().then(()=>{try{applyHiddenTabs();renderLive()}catch(x){}})},4000)}}
 /* 3 Dec: الاستعلامات now lives as a tab next to الشركة (switch at the top of both pages). Its own menu button is hidden only when the user can reach the company page and the queries tab is not eye-hidden, so nobody loses access. */
 function queriesVisible(){const b=$('queriesB');return !!b&&b.style.display!=='none'}
 function companyVisible(){const b=$('dedB');return !!b&&b.style.display!=='none'}
@@ -3979,10 +3974,10 @@ function setupTabDrag(){
 /* 1 Dec: لوحة التحكم (admin only): backup now + list/download, Live visibility for supervisors, notifications pause,
    shortcuts to the existing admin screens. The server enforces admin on every endpoint used here. */
 function cpIsAdmin(){return !!CUR&&CUR.r==='admin'}
-function openCP(){if(!cpIsAdmin())return;try{cpPricesFill();loadVehiclePrices().then(cpPricesFill)}catch(e){}try{toggleNavDrawer(false)}catch(e){}$('cpPanel').style.display='block';document.documentElement.classList.add('cp-open');cpLoadBackups();cpRefreshLive();try{loadNotifPauseState()}catch(e){}try{loadDbModeState()}catch(e){}}
+function openCP(){if(!cpIsAdmin())return;try{cpPricesFill();loadVehiclePrices().then(cpPricesFill)}catch(e){}try{toggleNavDrawer(false)}catch(e){}$('cpPanel').style.display='block';document.documentElement.classList.add('cp-open');cpLoadBackups();try{loadNotifPauseState()}catch(e){}try{loadDbModeState()}catch(e){}}
 function closeCP(){$('cpPanel').style.display='none';document.documentElement.classList.remove('cp-open')}
 function cpGo(fn){closeCP();setTimeout(()=>{try{fn()}catch(e){}},50)}
-function cpRefreshLive(){const hid=HIDDEN_TABS.includes('live');$('cpLiveState').textContent=hid?'Live مخفي عن المشرفين':'Live ظاهر للمشرفين';$('cpLiveState').style.color=hid?'#dc2626':'';$('cpLiveBtn').textContent=hid?'👁 اظهر Live للمشرفين':'🚫 اخفي Live عن المشرفين'}
+function cpRefreshLive(){}
 async function cpToggleLive(){const b=$('cpLiveBtn');b.disabled=true;try{await toggleTabHidden('live');try{renderLive()}catch(e){}}finally{b.disabled=false;cpRefreshLive()}}
 function cpFmtDay(d){return String(d).replace('T',' ').replace(/ (\d\d)(\d\d)$/,' $1:$2')}
 function cpSize(n){n=Number(n)||0;return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
@@ -3990,7 +3985,7 @@ async function cpLoadBackups(){const box=$('cpBkList'),st=$('cpBkStatus');try{co
 async function cpDownload(day){const st=$('cpBkStatus');st.textContent='بنزّل النسخة...';try{const h={};const t=authToken();if(t)h.Authorization='Bearer '+t;const r=await fetch(API_BASE+'/api/admin/backups?day='+encodeURIComponent(day),{headers:h});if(!r.ok)throw new Error('HTTP '+r.status);const bl=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='team_mh-backup-'+day+'.sql.gz';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);st.textContent='✅ اتنزّلت ('+cpSize(bl.size)+')'}catch(e){st.textContent='مش قادر أنزّل النسخة — '+(e.message||e)}}
 let CP_BK_TIMER=0;
 async function cpBackupNow(){const b=$('cpBkNow'),st=$('cpBkStatus');if(b.disabled)return;if(!await askConfirm('تاخد نسخة احتياطية من قاعدة البيانات دلوقتي؟ بتاخد من نص دقيقة لكام دقيقة.'))return;b.disabled=true;st.textContent='بنبدأ النسخة...';let key='';const t0=Date.now();try{const r=await api('/api/admin/backup_now',{method:'POST',body:{}});key=r.key;let lastPost=Date.now();for(;;){await new Promise(z=>setTimeout(z,4000));if(!cpIsAdmin()||$('cpPanel').style.display==='none')return;const l=((await api('/api/admin/backups')).backups||[]).find(x=>x.day===key);if(l&&l.status==='done'){st.textContent='✅ النسخة خلصت ('+NF(l.nrows||0)+' صف)';break}if(l&&l.err&&Date.now()-t0>120000){st.textContent='⚠️ فيه مشكلة في النسخة — جرب تاني';break}if(Date.now()-t0>20*60000){st.textContent='⚠️ النسخة اتأخرت — شوف القائمة بعد شوية';break}if(Date.now()-lastPost>40000){lastPost=Date.now();await api('/api/admin/backup_now',{method:'POST',body:{key}})}st.textContent='النسخة شغالة... ('+Math.round((Date.now()-t0)/1000)+' ثانية)';cpLoadBackups()}}catch(e){st.textContent='مش قادر أبدأ النسخة — '+(e.message||e)}finally{b.disabled=false;cpLoadBackups()}}
-async function toggleTabHidden(tab){
+async function toggleTabHidden(tab){if(tab==='live')return;
   const i=HIDDEN_TABS.indexOf(tab);
   if(i>=0)HIDDEN_TABS.splice(i,1);else HIDDEN_TABS.push(tab);
   applyHiddenTabs();
