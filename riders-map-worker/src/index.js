@@ -486,7 +486,11 @@ async function sendFcmToUser(env, u, title, body, riderId, color) {
           body: JSON.stringify({ message: {
             token: t,
             notification: { title: String(title || ''), body: String(body || '') },
-            android: { priority: 'HIGH', notification: Object.assign({ sound: 'default', channel_id: 'teammh_alerts', style: 'BIGTEXT', big_text: String(body || '') }, color ? { color } : {}) },
+            // 3 Dec (54143271): `style` and `big_text` are NOT fields of FCM HTTP v1 android.notification -
+            // Google rejected every send with 400 "Unknown name \"style\"", so no push reached any device.
+            // Only v1 fields here: sound/channel_id for the Android 8+ channel, default_sound as a belt,
+            // notification_priority for pre-8 heads-up. Long text still shows big via the notification body.
+            android: { priority: 'HIGH', notification: Object.assign({ sound: 'default', default_sound: true, default_vibrate_timings: true, notification_priority: 'PRIORITY_HIGH', channel_id: 'teammh_alerts' }, color ? { color } : {}) },
             data: { rider_id: String(riderId || ''), title: String(title || ''), body: String(body || '') },
           } }),
         });
