@@ -1325,6 +1325,11 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 #querySearchRow input{flex:1 1 100%}
 </style>
 <style id="supNoFilterCss">.sup-nofilter{display:none!important}</style>
+<style id="navAccCss">/* 3 Dec (branch): profile photo + bell as round icon buttons in the menu header */
+.nav-acc{position:relative;width:38px;height:38px;min-height:38px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;font-size:18px;overflow:visible!important}
+.nav-acc img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+#navBellBadge{position:absolute;top:-4px;inset-inline-end:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;line-height:17px;text-align:center}
+</style>
 <style id="navUniformCss">/* 3 Dec: every full-menu row has the same fixed height (a wrapped/odd row could grow on iPhone); strip icons are centered in a fixed box with a forced color-emoji font. Target (tgB) is hidden by the off-all class: to bring it back remove "off-all" from the tgB button. */
 html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn{height:48px;min-height:48px;max-height:48px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn .nav-lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -1503,7 +1508,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
  </div></div></header>
 <div id="navDrawerBackdrop" class="nav-drawer-backdrop" hidden onclick="if(event.target===this)toggleNavDrawer(false)">
  <aside id="navDrawer" class="nav-drawer" role="dialog" aria-modal="true" aria-labelledby="navDrawerTitle" dir="rtl">
-  <div class="nav-drawer-heading"><h2 id="navDrawerTitle">☰ أقسام لوحة التحكم</h2><div style="display:flex;gap:6px"><button class="btn navPinBtn" id="navPin" type="button" aria-label="تثبيت القائمة على الجنب" aria-pressed="false" title="تثبيت القائمة على الجنب" onclick="toggleNavDock()">📌</button><button class="btn" id="navCollapse" type="button" aria-label="طي القائمة" aria-pressed="false" onclick="toggleNavRail()">⇤</button><button class="btn" type="button" aria-label="إغلاق القائمة" onclick="toggleNavDrawer(false)">✕</button></div></div>
+  <div class="nav-drawer-heading"><h2 id="navDrawerTitle">☰ أقسام لوحة التحكم</h2><div style="display:flex;gap:6px"><button class="btn nav-acc" id="navProfIcon" type="button" aria-label="الملف الشخصي" title="الملف الشخصي" style="display:none" onclick="toggleNavDrawer(false);openProfile()"><img id="navProfImg" alt="" style="display:none"><span id="navProfFb">👤</span></button><button class="btn nav-acc" id="navBellIcon" type="button" aria-label="الإشعارات" title="الإشعارات" style="display:none" onclick="toggleNavDrawer(false);$('notifModal').style.display='';loadNotifs(true)">🔔<span id="navBellBadge" style="display:none"></span></button><button class="btn navPinBtn" id="navPin" type="button" aria-label="تثبيت القائمة على الجنب" aria-pressed="false" title="تثبيت القائمة على الجنب" onclick="toggleNavDock()">📌</button><button class="btn" id="navCollapse" type="button" aria-label="طي القائمة" aria-pressed="false" onclick="toggleNavRail()">⇤</button><button class="btn" type="button" aria-label="إغلاق القائمة" onclick="toggleNavDrawer(false)">✕</button></div></div>
   <div id="viewerBar" style="display:none;margin-bottom:10px"><div class="sub" style="margin-bottom:4px">👁 بتشوف لوحة المشرف:</div><select id="viewerSwitch" style="width:100%;min-height:42px"></select></div>
   <div class="nav-search"><input id="navSearch" placeholder="🔎 دوّر على قسم…" oninput="syncNavGroups()"></div>
   <nav class="nav-drawer-links" aria-label="أقسام لوحة التحكم">
@@ -1543,8 +1548,8 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
     <button class="btn" id="themeB" style="display:none" onclick="toggleNavDrawer(false);openThemePicker()">🎨 تصميم الموقع</button>
    </div>
    <div class="nav-group"><div class="nav-group-title">👤 حسابي</div>
-    <button class="btn" id="profileB" style="display:none" onclick="toggleNavDrawer(false);openProfile()">👤 الملف الشخصي</button>
-    <button class="btn" id="notifB" type="button" style="display:none" onclick="toggleNavDrawer(false);$('notifModal').style.display='';loadNotifs(true)">🔔 الإشعارات <span id="notifBadge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;margin-inline-start:6px"></span></button>
+    <button class="btn off-all" id="profileB" style="display:none" onclick="toggleNavDrawer(false);openProfile()">👤 الملف الشخصي</button>
+    <button class="btn off-all" id="notifB" type="button" style="display:none" onclick="toggleNavDrawer(false);$('notifModal').style.display='';loadNotifs(true)">🔔 الإشعارات <span id="notifBadge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;margin-inline-start:6px"></span></button>
    </div>
   </nav>
  </aside>
@@ -4010,7 +4015,7 @@ async function toggleTabHidden(tab){if(tab==='live')return;
   try{await api('/api/ui/tabs',{method:'POST',body:{hidden:HIDDEN_TABS}})}catch(e){alert('تعذّر حفظ الإخفاء: '+authErr(e));await loadHiddenTabs();applyHiddenTabs()}
 }
 
-const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);supHideFilters();const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if((x.r==='sup'||x.r==='manager')&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
+const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);supHideFilters();setTimeout(()=>{navAccSync();navAccPhoto()},600);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if((x.r==='sup'||x.r==='manager')&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
   const canViewSupervisorCharts=['admin','manager'].includes(x.r);
   $('supervisorPerformanceCard').style.display=canViewSupervisorCharts?'':'none';
   $('supervisorHoursCard').style.display=canViewSupervisorCharts?'':'none';
@@ -7294,6 +7299,12 @@ function desktopToast(items){
  for(const it of fresh){try{const n=new Notification(String(it.title||'team_mh').slice(0,100),{body:String(it.body||'').slice(0,200),tag:'tmh-'+(it.id||it.ts),icon:'icon-192.png'});n.onclick=()=>{try{window.focus()}catch(e){}n.close()}}catch(e){}}
 }
 document.addEventListener('click',()=>{try{if(typeof Notification!=='undefined'&&Notification.permission==='default')Notification.requestPermission()}catch(e){}},{once:true});
+
+/* header icons: show when the old rows would show; photo loaded once; bell badge mirrors the notification badge */
+function navAccSync(){try{const p=$('navProfIcon'),b=$('navBellIcon');if(!p||!b)return;const on=!!CUR&&CUR.r!=='legal';p.style.display=on&&$('profileB')&&$('profileB').style.display!=='none'?'':'none';b.style.display=on&&$('notifB')&&$('notifB').style.display!=='none'?'':'none';const src=$('notifBadge');if(src){const t=src.textContent.trim();$('navBellBadge').textContent=t;$('navBellBadge').style.display=t&&src.style.display!=='none'?'':'none'}}catch(e){}}
+async function navAccPhoto(){try{const d=await api('/api/auth/profile/photo');if(d&&d.photo){$('navProfImg').src=d.photo;$('navProfImg').style.display='block';$('navProfFb').style.display='none'}}catch(e){}}
+try{new MutationObserver(navAccSync).observe($('notifBadge'),{childList:true,characterData:true,subtree:true,attributes:true});new MutationObserver(navAccSync).observe($('profileB'),{attributes:true});new MutationObserver(navAccSync).observe($('notifB'),{attributes:true})}catch(e){}
+setInterval(navAccSync,2000);
 async function loadNotifs(show){
  const badge=$('notifBadge');
  try{
