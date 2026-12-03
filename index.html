@@ -2205,6 +2205,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <span style="margin-inline-start:auto;display:flex;gap:6px">
     <button class="btn pr" id="hiringB" style="display:none">⬆ رفع الاستعلام</button>
     <button class="btn" id="legalB" style="display:none">⚖️ شئون قانونية</button>
+    <button class="btn" id="queryDupBtn" aria-pressed="false" title="يعرض الصفوف المكررة بس (نفس الرقم القومي أو نفس الاسم في نفس الشهر)">🔴 المكرر</button>
     <button class="btn" id="queryExport">⬇ تصدير CSV</button>
     <button class="btn pr" id="queryRefresh">🔄 تحديث</button>
     <button class="btn" id="queryClose">✕ إغلاق</button>
@@ -6701,6 +6702,7 @@ const QUERY_SHEET_ID='1vKTJSRhsoEUczoAceMh6gHlHz60HD3SBY2fJHx1aIuE';
 const QUERY_SHEETS=['تصالحات','invalid','عوده من اقاله','تعيين جديد','الاستعلامات'];
 const QUERY_CACHE={},QUERY_REQUESTS={};
 let QUERY_ACTIVE='',QUERY_PAGE=0,QUERY_PAGE_SIZE=50,QUERY_FILTERED=[],QUERY_JSONP_ID=0;
+let QUERY_DUP_ONLY=false;
 const QUERY_SUPERVISORS_SELECTED=new Set;
 const QUERY_SUPERVISORS_DRAFT=new Set;
 let QUERY_SUPERVISOR_OPTIONS=[];
@@ -6885,7 +6887,7 @@ async function queryActLoad(){
 }
 async function querySet(name,force=false){
   if(!QUERY_SHEETS.includes(name))return;
-  QUERY_ACTIVE=name;QUERY_PAGE=0;$('querySearch').value='';$('querySupervisorSearch').value='';QUERY_SUPERVISORS_SELECTED.clear();QUERY_SUPERVISORS_DRAFT.clear();querySetTabs();
+  QUERY_ACTIVE=name;QUERY_PAGE=0;QUERY_DUP_ONLY=false;$('querySearch').value='';$('querySupervisorSearch').value='';QUERY_SUPERVISORS_SELECTED.clear();QUERY_SUPERVISORS_DRAFT.clear();querySetTabs();
   if(!QUERY_CACHE[name])QUERY_CACHE[name]=queryReadCache(name);
   if(name===QUERY_ACT_TAB)queryActLoad();
   if(QUERY_CACHE[name]){ $('queryMessage').style.display='none';queryRender();if(!force)return}
@@ -6971,6 +6973,8 @@ function queryRender(){
     return true;
   });
   const dupIdx=queryDupIndexes(data),dupMarks=queryDupMarks(QUERY_FILTERED,dateIndex,dupIdx);
+  if(QUERY_DUP_ONLY)QUERY_FILTERED=QUERY_FILTERED.filter(row=>dupMarks.has(row));
+  const dupBtn=$('queryDupBtn');if(dupBtn){dupBtn.setAttribute('aria-pressed',String(QUERY_DUP_ONLY));dupBtn.classList.toggle('pr',QUERY_DUP_ONLY);dupBtn.textContent=QUERY_DUP_ONLY?'🔴 المكرر فقط':'🔴 المكرر'}
   const pageCount=Math.max(1,Math.ceil(QUERY_FILTERED.length/QUERY_PAGE_SIZE));
   QUERY_PAGE=Math.min(QUERY_PAGE,pageCount-1);
   const start=QUERY_PAGE*QUERY_PAGE_SIZE,shown=QUERY_FILTERED.slice(start,start+QUERY_PAGE_SIZE);
@@ -6978,7 +6982,7 @@ function queryRender(){
   $('queryHead').innerHTML='<tr>'+visibleIndexes.map(index=>`<th>${esc(data.headers[index])}</th>`).join('')+'</tr>';
   $('queryBody').innerHTML=shown.map(row=>{const dup=dupMarks.get(row);return '<tr>'+visibleIndexes.map(index=>{const hit=dup&&((index===dupIdx.nid&&dup.nid)||(index===dupIdx.name&&dup.name));return `<td data-label="${esc(data.headers[index]||'')}"${hit?' class="query-dup" title="مكرر في نفس الشهر"':''}>${esc(row[index]||'')}</td>`}).join('')+'</tr>'}).join('')||
     `<tr><td colspan="${visibleIndexes.length}" class="sub">مفيش نتائج مطابقة للبحث</td></tr>`;
-  $('queryCount').textContent=NF(QUERY_FILTERED.length)+' نتيجة من '+NF(data.rows.length)+' سجل';
+  $('queryCount').textContent=NF(QUERY_FILTERED.length)+' نتيجة من '+NF(data.rows.length)+' سجل'+(QUERY_DUP_ONLY?' · المكرر فقط':'');
   $('queryPage').textContent=(QUERY_FILTERED.length?start+1:0)+'–'+Math.min(start+QUERY_PAGE_SIZE,QUERY_FILTERED.length)+' من '+NF(QUERY_FILTERED.length)+' · صفحة '+(QUERY_PAGE+1)+' / '+pageCount;
   $('queryPrev').disabled=QUERY_PAGE===0;$('queryNext').disabled=QUERY_PAGE>=pageCount-1;
   $('queryExport').disabled=!QUERY_FILTERED.length;
@@ -7031,6 +7035,7 @@ document.addEventListener('click',e=>{
 $('queryPrev').onclick=()=>{if(QUERY_PAGE>0){QUERY_PAGE--;queryRender()}};
 $('queryNext').onclick=()=>{if((QUERY_PAGE+1)*QUERY_PAGE_SIZE<QUERY_FILTERED.length){QUERY_PAGE++;queryRender()}};
 $('queryExport').onclick=queryExport;
+$('queryDupBtn').onclick=()=>{QUERY_DUP_ONLY=!QUERY_DUP_ONLY;QUERY_PAGE=0;queryRender()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('queries').style.display==='flex')queryClose()});
 
 /* ================= هيد كونت ================= */
