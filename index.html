@@ -9210,5 +9210,9 @@ function mainFiltOff(){try{['fb','fc','fw'].forEach(id=>{const s=document.getEle
 setInterval(supOneSweep,1500);setInterval(mainFiltOff,1500);
 </script>
 <style id="supOneCss">.sup-one{display:none!important}</style>
+<script id="mfPosFix">/* keep multi-filter dropdowns inside the screen; restore: delete this script */
+function mfPlace(){try{const vw=document.documentElement.clientWidth,vh=window.innerHeight;document.querySelectorAll('.multi-filter-menu:not([hidden])').forEach(m=>{const w=m.closest('.multi-filter');if(!w)return;const r=w.getBoundingClientRect();const mw=Math.min(320,vw-16);let left=r.right-mw;if(document.dir!=='ltr'&&getComputedStyle(w).direction==='ltr')left=r.left;left=Math.max(8,Math.min(left,vw-mw-8));const top=r.bottom+4;m.style.position='fixed';m.style.insetInline='auto';m.style.left=left+'px';m.style.right='auto';m.style.width=mw+'px';m.style.minWidth='0';m.style.maxWidth=mw+'px';m.style.top=top+'px';m.style.maxHeight=Math.max(160,Math.min(360,vh-top-12))+'px'})}catch(e){}}
+document.addEventListener('click',()=>{setTimeout(mfPlace,0);setTimeout(mfPlace,150)},true);document.addEventListener('scroll',mfPlace,true);window.addEventListener('resize',mfPlace);
+</script>
 </body>
 </html>
