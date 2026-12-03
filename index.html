@@ -578,6 +578,18 @@ html[data-theme="light"] .header-supervisor-rank{background:#fef3c7;border-color
    their content on phones - drop them below every overlay (25 Nov, Micheal 13700908). */
 #mkFab{z-index:60 !important}
 #liveB.live-floating{z-index:60 !important}
+/* 3 Dec: plain raster map used when the device has no WebGL */
+.raster-mk{position:absolute;top:0;left:0}
+.raster-mk>div:first-child{transform:translate(-50%,-50%)}
+.raster-mk-b>div:first-child{transform:translate(-50%,-100%)}
+.raster-note{position:absolute;left:8px;bottom:8px;z-index:650;background:#0f172ad9;color:#fff;font:600 11px Cairo,system-ui,sans-serif;padding:3px 8px;border-radius:9px;pointer-events:none}
+.raster-ctrl{position:absolute;top:10px;left:52px;z-index:650}
+.leaflet-container{font-family:Cairo,system-ui,sans-serif;background:#0b0f19;direction:ltr}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.leaflet-popup-content{margin:10px 12px;direction:rtl;text-align:right;font-family:Cairo,system-ui,sans-serif;color:#0f172a}
+.leaflet-popup-content .mp-t{font-weight:700;font-size:14px;color:#0f172a}
+.leaflet-popup-content .mp-s{color:#475569;font-size:12px}
+.leaflet-popup-content .mp-r{font-size:13px;color:#1e293b;margin-top:2px}
 </style>
 <style>@media(max-width:699px){.tghint{display:none}#tgMs{font-size:12px!important}#tg .card h3{font-size:13px}#tg .card h3 .sub{display:block;margin-top:2px}#tgMc .row input{flex:1;max-width:none!important}#tg .cw{min-height:240px}}/* القائمة الجانبية لأقسام لوحة التحكم - glass floating rail */
 .header-actions{flex-wrap:nowrap;min-width:0}.header-actions #who{max-width:min(38vw,360px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -7885,23 +7897,132 @@ function uploadPhoto(input){
  };
  reader.readAsDataURL(file);
 }
+/* 3 Dec: some machines (Windows with GPU acceleration off, old drivers, remote desktop) have no WebGL at all,
+   so maplibre cannot draw anything and the page only showed "تعذّر فتح الخريطة". Detect that and draw the same markers on a
+   plain raster map (Leaflet + OSM tiles) instead, so both maps keep working. The real maplibre path is untouched. */
+let MAP_ENGINE='webgl',_rasterLib=null,_rasterLoading=null;
+function webglReady(){try{const c=document.createElement('canvas');const g=c.getContext('webgl')||c.getContext('experimental-webgl');return !!(g&&typeof g.getParameter==='function')}catch(e){return false}}
+function loadOnce(tag,attrs){return new Promise((ok,no)=>{const el=document.createElement(tag);for(const k in attrs)el.setAttribute(k,attrs[k]);el.onload=()=>ok(el);el.onerror=()=>no(new Error('فشل تحميل '+(attrs.href||attrs.src)));document.head.appendChild(el)})}
+async function useRasterMap(){
+ if(_rasterLib)return _rasterLib;
+ if(_rasterLoading)return _rasterLoading;
+ _rasterLoading=(async()=>{
+  if(!document.querySelector('link[href*="leaflet"]'))await loadOnce('link',{rel:'stylesheet',href:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'});
+  if(!window.L)await loadOnce('script',{src:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'});
+  if(!window.L)throw new Error('تعذّر تحميل مكتبة الخريطة البديلة');
+  installRasterShim();
+  _rasterLib=window.maplibregl;
+  return _rasterLib;
+ })();
+ try{return await _rasterLoading}finally{_rasterLoading=null}
+}
+async function mapEngine(){
+ if(MAP_ENGINE==='raster')return 'raster';
+ if(webglReady())return MAP_ENGINE='webgl';
+ try{await useRasterMap();return MAP_ENGINE='raster'}catch(e){return 'none'}
+}
+function installRasterShim(){
+ if(window.__rasterShim)return;window.__rasterShim=true;
+ const STREET='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+ const OSM_ATTR='© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+ class RMap{
+  constructor(o){
+   this._o=o||{};this._h={};
+   const el=typeof this._o.container==='string'?document.getElementById(this._o.container):this._o.container;
+   el.innerHTML='';this._el=el;
+   const c=this._o.center||[30,30];
+   this._leaf=L.map(el,{center:[c[1],c[0]],zoom:this._o.zoom||5,zoomControl:false,attributionControl:!!this._o.attributionControl,worldCopyJump:true});
+   this._applyStyle(this._o.style);
+   const note=document.createElement('div');note.className='raster-note';note.textContent='خريطة بديلة — الجهاز مش بيدعم WebGL';
+   el.appendChild(note);
+  }
+  _applyStyle(style){
+   if(this._layer){try{this._leaf.removeLayer(this._layer)}catch(e){}}
+   let url=STREET,attr=OSM_ATTR,max=19;
+   if(style&&typeof style==='object'){const src=style.sources?Object.values(style.sources)[0]:null;if(src&&src.tiles&&src.tiles[0]){url=src.tiles[0];attr=src.attribution||'';max=src.maxzoom||19}}
+   this._layer=L.tileLayer(url,{maxZoom:max,attribution:attr}).addTo(this._leaf);
+   (this._h['style.load']||[]).forEach(f=>{try{setTimeout(f,0)}catch(e){}});
+  }
+  setStyle(style){this._o.style=style;this._applyStyle(style);return this}
+  getStyle(){return null}
+  setLayoutProperty(){return this}
+  addControl(ctrl){
+   try{
+    if(ctrl&&typeof ctrl.onAdd==='function'){const node=ctrl.onAdd(this);if(node){node.classList.add('raster-ctrl');this._el.appendChild(node)}}
+    else if(!this._zc){this._zc=L.control.zoom({position:'topleft'});this._zc.addTo(this._leaf)}
+   }catch(e){}
+   return this;
+  }
+  on(ev,fn){(this._h[ev]=this._h[ev]||[]).push(fn);if(ev==='style.load')setTimeout(()=>{try{fn()}catch(e){}},0);return this}
+  resize(){setTimeout(()=>{try{this._leaf.invalidateSize()}catch(e){}},80);return this}
+  fitBounds(b,opt){try{const pad=(opt&&opt.padding)||40;this._leaf.fitBounds(b._ll(),{padding:[pad,pad],maxZoom:(opt&&opt.maxZoom)||12})}catch(e){}return this}
+  jumpTo(o){try{if(o&&o.center)this._leaf.setView([o.center[1],o.center[0]],o.zoom||this._leaf.getZoom())}catch(e){}return this}
+  setCenter(c){try{this._leaf.setView([c[1],c[0]],this._leaf.getZoom())}catch(e){}return this}
+  zoomIn(){this._leaf.zoomIn();return this}
+  zoomOut(){this._leaf.zoomOut();return this}
+ }
+ class RPopup{
+  constructor(o){this._o=o||{};this._html='';this._dom=null;this._h={}}
+  setHTML(h){this._html=h;return this}
+  setDOMContent(n){this._dom=n;return this}
+  on(ev,fn){(this._h[ev]=this._h[ev]||[]).push(fn);return this}
+  _content(){if(this._dom)return this._dom;const d=document.createElement('div');d.innerHTML=this._html;return d}
+ }
+ class RMarker{
+  constructor(o){this._o=o||{};this._ll=null;this._p=null;this._lm=null}
+  setLngLat(c){this._ll=c;if(this._lm)this._lm.setLatLng([c[1],c[0]]);return this}
+  setPopup(p){this._p=p;if(this._lm)this._bind();return this}
+  _bind(){
+   if(!this._lm||!this._p)return;const p=this._p,off=this._o.anchor==='bottom'?[0,-6]:[0,0];
+   this._lm.bindPopup(()=>p._content(),{offset:off,maxWidth:300,minWidth:0,closeButton:true,autoPan:true});
+   (p._h.open||[]).forEach(f=>this._lm.on('popupopen',()=>{try{f()}catch(e){}}));
+  }
+  addTo(map){
+   this._map=map;
+   const el=this._o.element||document.createElement('div');
+   const wrap=document.createElement('div');wrap.className='raster-mk '+(this._o.anchor==='bottom'?'raster-mk-b':'raster-mk-c');
+   const off=this._o.offset;if(off&&off[0])wrap.style.left=off[0]+'px';
+   wrap.appendChild(el);
+   const icon=L.divIcon({html:wrap,className:'',iconSize:[0,0],iconAnchor:[0,0]});
+   this._lm=L.marker([this._ll[1],this._ll[0]],{icon,keyboard:false,riseOnHover:true}).addTo(map._leaf);
+   this._bind();return this;
+  }
+  remove(){try{this._lm&&this._lm.remove()}catch(e){}return this}
+  getElement(){return this._o.element||(this._lm&&this._lm.getElement())}
+ }
+ class RBounds{
+  constructor(a,b){this._p=[];if(a)this._p.push(a);if(b)this._p.push(b)}
+  extend(c){this._p.push(c);return this}
+  _ll(){return L.latLngBounds(this._p.map(p=>[p[1],p[0]]))}
+ }
+ window.maplibregl={Map:RMap,Marker:RMarker,Popup:RPopup,LngLatBounds:RBounds,NavigationControl:class{constructor(){}},setRTLTextPlugin:()=>Promise.resolve()};
+}
 let SUP_MAP=null,SUP_MAP_MARKERS=[];
 // 2 Dec: street = OpenFreeMap (free, no key, vector = light and fast; Arabic labels where the data has them); satellite = Esri World Imagery raster (free, no key, needs attribution).
 const SUP_STREET='https://tiles.openfreemap.org/styles/bright';
 const SUP_SAT={version:8,sources:{esri:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics'}},layers:[{id:'esri',type:'raster',source:'esri'}]};
 function supArabicLabels(){try{const st=SUP_MAP.getStyle();if(!st||!st.layers||st.sources&&st.sources.esri)return;for(const l of st.layers){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{SUP_MAP.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ar'],['get','name']])}catch(e){}}}}catch(e){}}
+async function supMapCreate(){
+ if(!window.maplibregl)throw new Error("مكتبة الخريطة مش متحملة");
+ try{await maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',false)}catch(e){}
+ SUP_MAP=new maplibregl.Map({container:'supMapCanvas',style:SUP_STREET,center:[30.8,30.0],zoom:9,attributionControl:true});
+ SUP_MAP.addControl(new maplibregl.NavigationControl(),'top-left');
+ SUP_MAP.on('style.load',supArabicLabels);
+ SUP_MAP.addControl({onAdd(m){const c=document.createElement('div');c.className='maplibregl-ctrl maplibregl-ctrl-group';const b=document.createElement('button');b.type='button';b.title='خريطة / قمر صناعي';b.textContent='🛰';b.style.cssText='font-size:16px;width:34px;height:34px';let sat=false;b.onclick=()=>{sat=!sat;m.setStyle(sat?SUP_SAT:SUP_STREET);b.textContent=sat?'🗺':'🛰'};c.appendChild(b);this._c=c;return c},onRemove(){this._c.remove()}},'top-left');
+}
 async function toggleSupMap(){
  const wrap=$('supMapWrap');
  if(wrap.style.display!=='none'){wrap.style.display='none';return}
  wrap.style.display='';$('supMapStatus').textContent='جاري تحميل المواقع…';
  try{
   if(!SUP_MAP){
-   if(!window.maplibregl){$('supMapStatus').textContent='تعذّر تحميل مكتبة الخريطة — اتأكد من النت';return}
-   try{await maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',false)}catch(e){}
-   SUP_MAP=new maplibregl.Map({container:'supMapCanvas',style:SUP_STREET,center:[30.8,30.0],zoom:9,attributionControl:true});
-   SUP_MAP.addControl(new maplibregl.NavigationControl(),'top-left');
-   SUP_MAP.on('style.load',supArabicLabels);
-   SUP_MAP.addControl({onAdd(m){const c=document.createElement('div');c.className='maplibregl-ctrl maplibregl-ctrl-group';const b=document.createElement('button');b.type='button';b.title='خريطة / قمر صناعي';b.textContent='🛰';b.style.cssText='font-size:16px;width:34px;height:34px';let sat=false;b.onclick=()=>{sat=!sat;m.setStyle(sat?SUP_SAT:SUP_STREET);b.textContent=sat?'🗺':'🛰'};c.appendChild(b);this._c=c;return c},onRemove(){this._c.remove()}},'top-left');
+   const eng=await mapEngine();
+   if(eng==='none'){$('supMapStatus').textContent='الخريطة مش متاحة على الجهاز ده (مفيش WebGL) — المواقع موجودة في جدول مرات الدخول.';return}
+   try{await supMapCreate()}
+   catch(e){
+    if(eng!=='webgl'){$('supMapStatus').textContent='تعذّر فتح الخريطة: '+(e.message||e);return}
+    try{await useRasterMap();MAP_ENGINE='raster';await supMapCreate()}catch(e2){$('supMapStatus').textContent='تعذّر فتح الخريطة: '+(e2.message||e2);return}
+   }
   }
   setTimeout(()=>SUP_MAP.resize(),100);
   loadSupMapPins();
@@ -8041,17 +8162,26 @@ let riderMapInstance=null,riderMapMarkers=[],RIDER_MAP_BUSY=false,RIDER_MAP_SOCK
 let RIDER_MAP_DATA=[],RIDER_MAP_ORDER_MODE='all',RIDER_MAP_NAMES_HIDDEN=false,RIDER_MAP_ORDERS_HIDDEN=false,RIDER_MAP_SHORT_NAMES=false,RIDER_MAP_SELECTED=null;
 function riderMapStatus(text,isError=false){const node=$('riderMapStatus');node.textContent=text;node.style.color=isError?'var(--bad)':'var(--mut)'}
 function riderMapFormatTimestamp(value){const date=new Date(value);if(!Number.isFinite(date.getTime()))return String(value||'');return new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(date)}
-async function riderMapInit(){
-  if(riderMapInstance)return true;
-  if(!window.maplibregl){riderMapStatus('تعذّر تحميل الخريطة. تحقق من اتصال الإنترنت ثم أعد فتحها.',true);return false}
-  if(RIDER_MAP_INIT_PROMISE)return RIDER_MAP_INIT_PROMISE;
-  RIDER_MAP_INIT_PROMISE=(async()=>{
-    try{await maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',false)}
-    catch(error){console.warn('تعذّر تحميل دعم اتجاه العربية في الخريطة',error)}
+async function riderMapCreate(){
+  if(!window.maplibregl)throw new Error("مكتبة الخريطة مش متحملة");
+  try{await maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',false)}
+  catch(error){console.warn('تعذّر تحميل دعم اتجاه العربية في الخريطة',error)}
   riderMapInstance=new maplibregl.Map({container:'riderMapCanvas',style:'https://tiles.openfreemap.org/styles/bright',center:[29.5,26.8],zoom:5,attributionControl:true});
   riderMapInstance.addControl(new maplibregl.NavigationControl(),'top-left');
   riderMapInstance.on('error',event=>{if(event&&event.error)riderMapStatus('تعذّر تحميل أجزاء من الخريطة الأساسية: '+event.error.message,true)});
-    return true;
+}
+async function riderMapInit(){
+  if(riderMapInstance)return true;
+  if(RIDER_MAP_INIT_PROMISE)return RIDER_MAP_INIT_PROMISE;
+  RIDER_MAP_INIT_PROMISE=(async()=>{
+    const eng=await mapEngine();
+    if(eng==='none'){riderMapStatus('الخريطة مش متاحة على الجهاز ده (مفيش WebGL) — البيانات موجودة في الجدول.',true);RIDER_MAP_INIT_PROMISE=null;return false}
+    try{await riderMapCreate();return true}
+    catch(e){
+      if(eng!=='webgl'){riderMapStatus('تعذّر فتح الخريطة: '+(e.message||e),true);RIDER_MAP_INIT_PROMISE=null;return false}
+      try{await useRasterMap();MAP_ENGINE='raster';await riderMapCreate();return true}
+      catch(e2){riderMapStatus('تعذّر فتح الخريطة: '+(e2.message||e2),true);RIDER_MAP_INIT_PROMISE=null;return false}
+    }
   })();
   return RIDER_MAP_INIT_PROMISE;
 }
