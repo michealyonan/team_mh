@@ -1316,6 +1316,12 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 <style id="chatHideCss">/* 3 Dec: chat menu button hidden for everyone for now (feature and data untouched). To bring it back delete this style block. */#chatB{display:none!important}</style>
 <style id="perfMoreCss">#performanceReportsContent>.c8{grid-column:span 8!important}#performanceReportsContent>#groupAnalysisCard,#performanceReportsContent>#hoursCard{grid-column:1/-1!important}@media(max-width:699px){#performanceReportsContent>.c8{grid-column:1/-1!important}}</style>
 <style id="idlePageCss">#idleContent #md{position:static!important;inset:auto!important;background:none!important;z-index:auto!important;padding:0!important;overflow:visible!important;margin-bottom:12px}#idleContent #md .card{max-width:none!important;margin:0!important}#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
+<style id="navUniformCss">/* 3 Dec: every full-menu row has the same fixed height (a wrapped/odd row could grow on iPhone); strip icons are centered in a fixed box with a forced color-emoji font. Target (tgB) is hidden by the off-all class: to bring it back remove "off-all" from the tgB button. */
+html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn{height:48px;min-height:48px;max-height:48px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn .nav-lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn:is([style*="display:none"],[style*="display: none"],[hidden]){display:none!important}
+.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{display:block!important;width:100%;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:20px!important;line-height:42px;letter-spacing:0;text-indent:0;overflow:visible}
+</style>
 <style id="navIconCss">/* 3 Dec: the strip icon is its own element (not ::first-letter, which iOS dropped for some emoji such as the payout one) */.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{font-size:20px!important;line-height:44px;display:inline-block;white-space:nowrap;color:inherit}</style>
 </head>
 <body>
@@ -1514,7 +1520,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
    </div>
    <div class="nav-group"><div class="nav-group-title">⚙️ الإدارة</div>
     <button class="btn" id="payB" type="button" style="display:none" aria-controls="payPanel" aria-expanded="false">💵 القبض</button>
-    <button class="btn" id="tgB" style="display:none">🎯 التارجت</button>
+    <button class="btn off-all" id="tgB" style="display:none">🎯 التارجت</button>
     <button class="btn" id="hcB" style="display:none">👥 هيد كونت</button>
     <button class="btn" id="dedB" style="display:none">🏢 الشركة</button>
     <button class="btn" id="queriesB" style="display:none">📨 الاستعلامات</button>
