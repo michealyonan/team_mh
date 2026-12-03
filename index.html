@@ -9203,7 +9203,7 @@ window.lgDelete=lgDelete;
 <style id="tmhAdminOnly">html:not(.tmh-admin) #tmh-tab,html:not(.tmh-admin) #tmh-panel{display:none!important}</style>
 <script>/* 2 Dec: the Windows app floating bottom-corner button (injected by the desktop app) shows for admin only (Micheal) */setInterval(function(){try{document.documentElement.classList.toggle("tmh-admin",!!(typeof CUR!=="undefined"&&CUR&&CUR.r==="admin"))}catch(e){}},500);</script>
 <script id="supOneHide">/* hide supervisor filter when <=1 supervisor; restore: delete this script */
-function supOneSweep(){try{['fs','bookingSupervisor','bookingWaSup','hcSupervisor','deductionsSupervisor','liveSupervisor','riderMapSupervisor'].forEach(id=>{const s=document.getElementById(id);if(!s)return;const n=[...s.options].filter(o=>o.value!=='').length;const w=id==='riderMapSupervisor'||id==='bookingWaSup'?s:s.parentElement;if(id==='bookingWaSup')return;if(n===0&&s.options.length>1)return;w.classList.toggle('sup-one',n<=1)})}catch(e){}}
+function supOneSweep(){try{['fs','fz','bookingSupervisor','bookingWaSup','hcSupervisor','deductionsSupervisor','liveSupervisor','riderMapSupervisor'].forEach(id=>{const s=document.getElementById(id);if(!s)return;const n=[...s.options].filter(o=>o.value!=='').length;const w=id==='riderMapSupervisor'||id==='bookingWaSup'?s:s.parentElement;if(id==='bookingWaSup')return;if(n===0&&s.options.length>1)return;w.classList.toggle('sup-one',n<=1)})}catch(e){}}
 setInterval(supOneSweep,1500);
 </script>
 <style id="supOneCss">.sup-one{display:none!important}</style>
