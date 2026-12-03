@@ -3223,7 +3223,7 @@ function apply(){
   const vk=Object.keys(vh);
   drawCh2(vk,vh);
   const zk=Object.keys(zn).sort((x,y)=>zn[y].o-zn[x].o).slice(0,12);
-  draw('ch3',{type:'bar',data:{labels:zk,datasets:[{label:'طلبات',data:zk.map(k=>zn[k].o),backgroundColor:'#8b5cf6aa',yAxisID:'y'},{label:'الالتزام %',type:'line',data:zk.map(k=>+(zn[k].p?zn[k].a/zn[k].p*100:0).toFixed(1)),borderColor:'#f59e0b',yAxisID:'y1'}]},options:{scales:{y:{position:'left'},y1:{position:'right',grid:{display:false}}}}});
+  /* 3 Dec (user 53540888): region hours added as a second bar series (own axis). To undo restore the previous draw call (git 38b47e7). */draw('ch3',{type:'bar',data:{labels:zk,datasets:[{label:'طلبات',data:zk.map(k=>zn[k].o),backgroundColor:'#8b5cf6aa',yAxisID:'y',order:2},{label:'ساعات المنطقة (فعلية)',data:zk.map(k=>+(+zn[k].a||0).toFixed(1)),backgroundColor:'#22c55eaa',yAxisID:'y2',order:2},{label:'الالتزام %',type:'line',data:zk.map(k=>+(zn[k].p?zn[k].a/zn[k].p*100:0).toFixed(1)),borderColor:'#f59e0b',yAxisID:'y1',order:1}]},options:{scales:{y:{position:'left'},y2:{position:'right',grid:{display:false},beginAtZero:true,ticks:{color:'#22c55e'}},y1:{position:'right',grid:{display:false},ticks:{color:'#f59e0b'}}}}});
   const bk=Object.keys(bh).sort((x,y)=>x-y);
   $('bkb').innerHTML=bk.map(k=>{const x=bh[k];return`<tr data-k="${esc(k)}" style="cursor:pointer"><td><b style="color:#93c5fd">باتش ${esc(k)}</b></td><td>${x.rs.size}</td><td>${F1(x.a)}</td><td>${NF(x.o)}</td><td>${F1(x.a?x.o/x.a:0)}</td></tr>`}).join('')||'<tr><td colspan="5" class="sub">لا توجد بيانات</td></tr>';
   $('bkb').onclick=e=>{const tr=e.target.closest('tr');if(tr&&tr.dataset.k)showB(tr.dataset.k)};
