@@ -1320,8 +1320,6 @@ html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:1
 #queryFilters,.ded-filters{align-items:end}
 #queryFilters>div,.ded-filters>div{min-width:0}
 #queryFilters input,#queryFilters select,#queryFilters .btn,.ded-filters input,.ded-filters select,.ded-filters .btn,#querySearchRow input{box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;margin:0}
-#queryFilters input[type=date],#queryFilters input[type=month],.ded-filters input[type=date],.ded-filters input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:center;padding-inline:6px;line-height:42px}
-#queryFilters input[type=date]::-webkit-date-and-time-value,.ded-filters input[type=month]::-webkit-date-and-time-value,.ded-filters input[type=date]::-webkit-date-and-time-value{text-align:center;min-height:1.2em}
 #querySearchRow input{flex:1 1 100%}
 </style>
 <style id="supNoFilterCss">.sup-nofilter{display:none!important}</style>
@@ -1960,7 +1958,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    </div>
    <div id="tgMonthPanel" style="display:none">
     <div class="filters" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:10px">
-     <div><label>📅 الشهور (يمكن اختيار أكثر من شهر)</label><div style="position:relative">
+     <div><label>📅 الشهور</label><div style="position:relative">
       <button class="btn" id="tgMonthsToggle" type="button" aria-haspopup="listbox" aria-expanded="false" style="width:100%;text-align:start">اختار الشهور ▾</button>
       <div id="tgMonthsMenu" class="card" style="display:none;position:absolute;z-index:20;top:calc(100% + 4px);inset-inline:0;padding:8px;box-shadow:0 8px 24px #0008">
        <div class="row" style="margin:0 0 6px"><button class="chip" id="tgMonthAll" type="button">تحديد الكل</button><button class="chip" id="tgMonthClear" type="button">مسح</button></div>
@@ -2198,7 +2196,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div id="queryFilters">
     <div><label for="queryDateFrom">📅 من تاريخ</label><input type="date" id="queryDateFrom"></div>
     <div><label for="queryDateTo">📅 إلى تاريخ</label><input type="date" id="queryDateTo"></div>
-    <div id="querySupervisorFilter"><label for="querySupervisorToggle">👷 المشرفين (يمكن اختيار أكثر من مشرف)</label><div style="position:relative"><button class="btn" id="querySupervisorToggle" type="button" aria-haspopup="listbox" aria-expanded="false" style="width:100%;text-align:start">كل المشرفين ▾</button><div id="querySupervisorMenu"><div class="row" style="margin:0 0 6px"><button class="chip" id="querySupervisorAll" type="button">تحديد الكل</button><button class="chip" id="querySupervisorClear" type="button">مسح التحديد</button></div><input id="querySupervisorSearch" type="search" placeholder="🔎 ابحث عن مشرف" aria-label="ابحث عن مشرف"><div id="querySupervisorOptions" role="listbox" aria-multiselectable="true"></div><div class="multi-filter-footer"><button class="btn" id="querySupervisorCancel" type="button">إلغاء</button><button class="btn pr" id="querySupervisorApply" type="button">تطبيق</button></div></div></div></div>
+    <div id="querySupervisorFilter"><label for="querySupervisorToggle">👷 المشرفين</label><div style="position:relative"><button class="btn" id="querySupervisorToggle" type="button" aria-haspopup="listbox" aria-expanded="false" style="width:100%;text-align:start">كل المشرفين ▾</button><div id="querySupervisorMenu"><div class="row" style="margin:0 0 6px"><button class="chip" id="querySupervisorAll" type="button">تحديد الكل</button><button class="chip" id="querySupervisorClear" type="button">مسح التحديد</button></div><input id="querySupervisorSearch" type="search" placeholder="🔎 ابحث عن مشرف" aria-label="ابحث عن مشرف"><div id="querySupervisorOptions" role="listbox" aria-multiselectable="true"></div><div class="multi-filter-footer"><button class="btn" id="querySupervisorCancel" type="button">إلغاء</button><button class="btn pr" id="querySupervisorApply" type="button">تطبيق</button></div></div></div></div>
     <div id="queryActFilter" style="display:none"><label for="queryAct">✅ حالة التفعيل</label><select id="queryAct"><option value="">الكل</option><option value="تم التفعيل">تم التفعيل</option><option value="لم يتم التفعيل">لم يتم التفعيل</option></select></div>
     <div id="queryOfficeFilter"><label for="queryOffice">🏢 إسم مكتب طلبات الذي سيتم حضور المحاضره من خلاله</label><select id="queryOffice"><option value="">كل المكاتب</option></select></div>
    </div>
