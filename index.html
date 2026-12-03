@@ -268,6 +268,12 @@ html[data-theme="light"] .booking-rate-value.low{color:#be123c;background:#ffe4e
 #querySupervisorSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;max-height:220px;overflow:auto}
 .query-supervisor-summary-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:var(--surface-inset,#1a2438);border:1px solid var(--bd);border-radius:8px;font-size:12px}
 .query-supervisor-summary-item b{color:var(--pr);white-space:nowrap}
+.query-act-stat{flex:1 1 170px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;border-radius:10px;font-size:13px;font-weight:800;border:1px solid var(--bd);background:var(--surface-inset,#1a2438)}
+.query-act-stat b{font-size:22px;font-weight:900;white-space:nowrap}
+.query-act-stat.ok{border-color:#1f7a4d;background:rgba(31,122,77,.14)}
+.query-act-stat.ok b{color:#34d399}
+.query-act-stat.no{border-color:#8a2b2b;background:rgba(138,43,43,.16)}
+.query-act-stat.no b{color:#ff6b6b}
 #queryMessage{display:none;padding:10px;border-radius:10px;background:#1a2438;color:#cbd5e1;font-size:13px}
 #queryTable{max-height:68vh}
 #queryTable table{min-width:900px}
@@ -2213,6 +2219,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
   </div>
   <div class="card" id="qSwitch" style="display:none"><div class="chips" role="tablist" aria-label="الشركة والاستعلامات"><button class="chip" type="button" role="tab" aria-selected="false" onclick="swToCompany()">🏢 رد الاوردرات</button><button class="chip on" type="button" role="tab" aria-selected="true">📨 الاستعلامات والتعيينات</button></div></div>
   <div class="card"><div class="sub" style="margin-bottom:6px">اختار التابة لعرض بياناتها:</div><div class="chips" id="queryTabs"></div></div>
+  <div class="card" id="queryActStatsCard" style="display:none"><div class="sub" style="margin-bottom:7px">✅ حالة التفعيل حسب الفلاتر الحالية</div><div class="row" style="margin:0;gap:8px;flex-wrap:wrap"><div class="query-act-stat ok"><span>✅ تم التفعيل</span><b id="queryActYes" dir="ltr">0</b></div><div class="query-act-stat no"><span>⛔ لم يتم التفعيل</span><b id="queryActNo" dir="ltr">0</b></div></div></div>
   <div class="card" id="querySupervisorSummaryCard" style="display:none"><div class="sub" style="margin-bottom:7px">👷 عدد السجلات لكل مشرف حسب الفلاتر الحالية</div><div id="querySupervisorSummary"></div></div>
   <div class="card">
    <div id="queryFilters">
@@ -6966,15 +6973,20 @@ function queryRender(){
   ).join('');
   const selectedCount=QUERY_SUPERVISORS_SELECTED.size;
   $('querySupervisorToggle').textContent=selectedCount?selectedCount+' مشرفين محددين ▾':'كل المشرفين ▾';
-  QUERY_FILTERED=baseRows.filter(row=>{
+  const supRows=baseRows.filter(row=>{
     if(q&&!row.some(value=>value.toLocaleLowerCase().includes(q)))return false;
     if(QUERY_SUPERVISORS_SELECTED.size&&(supervisorIndex<0||!QUERY_SUPERVISORS_SELECTED.has(queryHeaderKey(row[supervisorIndex]))))return false;
     if(officeIndex>=0&&filterValues('queryOffice').length&&!filterValues('queryOffice').includes(String(row[officeIndex]||'').trim()))return false;
     if(!dateBase(row))return false;
-    if(actSel&&!String(row[row.length-1]||'').startsWith(actSel))return false;
     return true;
   });
-  const dupIdx=queryDupIndexes(data),dupMarks=queryDupMarks(QUERY_FILTERED,dateIndex,dupIdx);
+  QUERY_FILTERED=actSel?supRows.filter(row=>String(row[row.length-1]||'').startsWith(actSel)):supRows;
+  const dupIdx=queryDupIndexes(data),dupMarks=queryDupMarks(supRows,dateIndex,dupIdx);
+  const actStatsCard=$('queryActStatsCard');
+  if(actStatsCard){
+    if(actOn){const statRows=QUERY_DUP_ONLY?supRows.filter(row=>dupMarks.has(row)):supRows;const yes=statRows.filter(row=>String(row[row.length-1]||'').startsWith('تم التفعيل')).length;$('queryActYes').textContent=NF(yes);$('queryActNo').textContent=NF(statRows.length-yes);actStatsCard.style.display=''}
+    else actStatsCard.style.display='none';
+  }
   if(QUERY_DUP_ONLY)QUERY_FILTERED=QUERY_FILTERED.filter(row=>dupMarks.has(row));
   const dupBtn=$('queryDupBtn');if(dupBtn){dupBtn.setAttribute('aria-pressed',String(QUERY_DUP_ONLY));dupBtn.classList.toggle('pr',QUERY_DUP_ONLY);dupBtn.textContent=QUERY_DUP_ONLY?'🔴 المكرر فقط':'🔴 المكرر'}
   const pageCount=Math.max(1,Math.ceil(QUERY_FILTERED.length/QUERY_PAGE_SIZE));
