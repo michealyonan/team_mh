@@ -6813,7 +6813,7 @@ function queryOpen(){
   if(!QUERY_ACTIVE)querySet(QUERY_SHEETS[0]);else{querySetTabs();queryRender()}
 }
 function queryClose(){$('queries').style.display='none';$('querySupervisorMenu').style.display='none';$('querySupervisorToggle').setAttribute('aria-expanded','false');document.body.style.overflow=''}
-/* 3 Dec: activation status on the الاستعلامات tab, matched by national ID against تعيين جديد and عوده من اقاله (Status approved + Rider ID present). Built as lookup maps once per data change. */
+/* 3 Dec: activation status on the الاستعلامات tab, matched by national ID against تعيين جديد and عوده من اقاله (any Rider ID present, any Status; user 3 Dec). Built as lookup maps once per data change. */
 const QUERY_ACT_TAB='الاستعلامات',QUERY_ACT_SOURCES=['تعيين جديد','عوده من اقاله'],QUERY_ACT_HEADER='حالة التفعيل';
 let QUERY_ACT_MAP=null,QUERY_ACT_KEY='',QUERY_ACT_AUG=null,QUERY_ACT_AUGSRC=null,QUERY_ACT_LOADING=false;
 const queryNid=v=>String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
@@ -6824,11 +6824,11 @@ function queryActBuild(){
   const map=new Map;
   for(const p of parts){
     const hk=p.headers.map(x=>String(x||'').toLowerCase().replace(/\s+/g,''));
-    const iN=hk.findIndex(x=>x.includes('nationalid')||x.includes('رقمالبطاقه')||x.includes('رقمالبطاقة')),iR=hk.findIndex(x=>x==='riderid'||x.startsWith('riderid')),iS=hk.findIndex(x=>x==='status');
-    if(iN<0||iR<0||iS<0)continue;
+    const iN=hk.findIndex(x=>x.includes('nationalid')||x.includes('رقمالبطاقه')||x.includes('رقمالبطاقة')),iR=hk.findIndex(x=>x==='riderid'||x.startsWith('riderid'));
+    if(iN<0||iR<0)continue;
     for(const row of p.rows){
-      const k=queryNid(row[iN]),rid=String(row[iR]||'').trim(),st=String(row[iS]||'').trim().toLowerCase();
-      if(k.length>=10&&rid&&(st==='approved'||st==='approved & created')&&!map.has(k))map.set(k,rid);
+      const k=queryNid(row[iN]),rid=String(row[iR]||'').trim();
+      if(k.length>=10&&rid&&!map.has(k))map.set(k,rid);
     }
   }
   QUERY_ACT_MAP=map;QUERY_ACT_KEY=key;QUERY_ACT_AUG=null;return map;
