@@ -1550,7 +1550,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
     <button class="btn off-all" id="prB" style="display:none">💰 أسعار الباتشات</button>
    </div>
    <div class="nav-group"><div class="nav-group-title">⚙️ الإدارة</div>
-    <button class="btn" id="payB" type="button" style="display:none" aria-controls="payPanel" aria-expanded="false">💵 القبض</button>
+    <button class="btn" id="payB" type="button" style="display:none" aria-controls="payPanel" aria-expanded="false">💵 قبض المناديب</button>
     <button class="btn off-all" id="tgB" style="display:none">🎯 التارجت</button>
     <button class="btn" id="hcB" style="display:none">👥 هيد كونت</button>
     <button class="btn" id="dedB" style="display:none">🏢 الشركة</button>
@@ -9230,6 +9230,10 @@ setInterval(supOneSweep,1500);setInterval(mainFiltOff,1500);
 <script id="mfPosFix">/* keep multi-filter dropdowns inside the screen; restore: delete this script */
 function mfPlace(){try{const vw=document.documentElement.clientWidth,vh=window.innerHeight;document.querySelectorAll('.multi-filter-menu:not([hidden])').forEach(m=>{const w=m.closest('.multi-filter');if(!w)return;const r=w.getBoundingClientRect();const mw=Math.min(320,vw-16);let left=r.right-mw;if(document.dir!=='ltr'&&getComputedStyle(w).direction==='ltr')left=r.left;left=Math.max(8,Math.min(left,vw-mw-8));const top=r.bottom+4;m.style.position='fixed';m.style.insetInline='auto';m.style.left=left+'px';m.style.right='auto';m.style.width=mw+'px';m.style.minWidth='0';m.style.maxWidth=mw+'px';m.style.top=top+'px';m.style.maxHeight=Math.max(160,Math.min(360,vh-top-12))+'px'})}catch(e){}}
 document.addEventListener('click',()=>{setTimeout(mfPlace,0);setTimeout(mfPlace,150)},true);document.addEventListener('scroll',mfPlace,true);window.addEventListener('resize',mfPlace);
+</script>
+<script>/* 3 Dec (user 53498057): on wide windows a chart card left alone in its row (for example أفضل المناطق when the vehicles card is hidden) stretches to the full row, no empty space. Phones untouched (needs 700px+). To undo delete this script. */
+function fillChartRows(){try{if(window.innerWidth<700)return;document.querySelectorAll('.charts').forEach(g=>{if(g.id==='tgS1')return;const kids=[...g.children].filter(c=>c.offsetParent!==null||getComputedStyle(c).display!=='none');kids.forEach(c=>{if(c.dataset.fillRow){c.style.gridColumn='';delete c.dataset.fillRow}});if(getComputedStyle(g).display!=='grid')return;const cols=getComputedStyle(g).gridTemplateColumns.split(' ').length;if(cols!==12)return;let used=0,last=null;const span=c=>{const cs=getComputedStyle(c),e=cs.gridColumnEnd,st=cs.gridColumnStart;const m=/span\s+(\d+)/.exec(st+' '+e);if(m)return Math.min(12,+m[1]);if(st==='1'&&e==='-1')return 12;return 0};kids.forEach(c=>{const sp=span(c);if(!sp)return;if(used+sp>12){if(last&&used<12&&last.dataset.fillRow===undefined){last.dataset.fillRow='1';last.style.gridColumn='span '+(12-used+span(last))}used=0}used+=sp;last=c});if(last&&used<12){last.dataset.fillRow='1';last.style.gridColumn='span '+(12-used+span(last))}})}catch(e){}}
+setInterval(fillChartRows,1500);window.addEventListener('resize',fillChartRows);window.addEventListener('load',()=>setTimeout(fillChartRows,500));
 </script>
 </body>
 </html>
