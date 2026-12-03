@@ -5526,6 +5526,16 @@ function bookingDurationMinutes(value){
   if(Number.isFinite(numeric))return numeric>=0&&numeric<1?numeric*1440:numeric*60;
   return 0;
 }
+function bookingTimeMinutes(value){
+  const text=String(value==null?'':value).trim().replace(/ص/g,'AM').replace(/م/g,'PM');
+  const match=text.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?\s*(AM|PM)?$/i);
+  if(!match)return -1;
+  let hour=+match[1];
+  const minute=+match[2],second=+(match[3]||0),meridiem=(match[4]||'').toUpperCase();
+  if(meridiem){if(hour<1||hour>12)return -1;hour=hour%12+(meridiem==='PM'?12:0)}
+  if(hour>23)return -1;
+  return hour*60+minute+second/60;
+}
 const bookingShiftTimeCache=new WeakMap();
 function bookingShiftStartTimestamp(row){
   if(row&&typeof row==='object'&&bookingShiftTimeCache.has(row))return bookingShiftTimeCache.get(row);
@@ -5572,7 +5582,12 @@ function bookingParseGviz(response){
       date=bookingCellText(cell(columns.date),'date'),start=bookingCellText(cell(columns.start),'time'),end=bookingCellText(cell(columns.end),'time'),
       duration=bookingCellText(cell(columns.duration),'duration');
     if(!id||!date)continue;
-    rows.push({id,name,startingPoint,date,endDate:bookingCellText(cell(columns.endDate),'date'),start,end,duration,minutes:bookingDurationMinutes(duration)});
+    /* 3 Dec: the sheet's "planned duration" column is blank on every row, so the hours totals read 0.
+       The planned start and end times are filled in, so the shift length is taken from them instead. */
+    let minutes=bookingDurationMinutes(duration),shiftLength=duration;
+    if(!(minutes>0)&&start&&end){const from=bookingTimeMinutes(start),to=bookingTimeMinutes(end);if(from>=0&&to>=0){minutes=(to-from+1440)%1440;shiftLength=''}}
+    if(!/^\d+:\d\d(:[0-5]\d)?$/.test(String(shiftLength||'').trim()))shiftLength='';
+    rows.push({id,name,startingPoint,date,endDate:bookingCellText(cell(columns.endDate),'date'),start,end,duration:shiftLength,minutes});
   }
   if(!rows.length)throw new Error('لم يتم العثور على حجوزات صالحة في الأعمدة B وC وE وH وJ وK وL.');
   return rows;
