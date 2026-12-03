@@ -7706,6 +7706,16 @@ try{if(localStorage.getItem('navDock')==='1'){document.documentElement.classList
 /* pinned menu: opening a page from the menu closes the page that was open, so pages do not pile up (preview) */
 $('navDrawer').addEventListener('click',event=>{if(!document.documentElement.classList.contains('navDock'))return;if(!event.target.closest('.nav-drawer-links .btn'))return;document.querySelectorAll('.ov:not(#lg),#bookingWaModal,div:is([style*="position:fixed"],[style*="position: fixed"]):is([style*="inset:0"],[style*="inset: 0"])').forEach(p=>{if(p.id==='bootSplash'||p.id==='phLightbox'||p.id==='loginAuditGate'||p.id==='navDrawerBackdrop')return;const d=getComputedStyle(p).display;if(d==='none'||p.style.display==='none')return;const cb=[...p.querySelectorAll('button')].find(b=>/إغلاق|✕|×/.test(b.textContent||b.getAttribute('aria-label')||''));if(cb)try{cb.click()}catch(e){}})},true);
 $('navDrawer').addEventListener('click',event=>{if(document.documentElement.classList.contains('navDock'))return;if(event.target.closest('.nav-drawer-links .btn'))toggleNavDrawer(false)});
+/* unpinned menu: while any page or popup is open, the icon strip shows beside it (auto-dock, not saved); closes with the last page */
+(function(){const R=document.documentElement,SEL='.ov:not(#lg),#bookingWaModal,div:is([style*="position:fixed"],[style*="position: fixed"]):is([style*="inset:0"],[style*="inset: 0"])',SKIP=['bootSplash','phLightbox','loginAuditGate','load','lg','navDrawerBackdrop'];let prevCol=false,tick=0;
+const anyOpen=()=>[...document.querySelectorAll(SEL)].some(p=>!SKIP.includes(p.id)&&!(p.style&&p.style.zIndex==='99999')&&getComputedStyle(p).display!=='none');
+function autoOff(){if(!R.classList.contains('navAutoOn'))return;R.classList.remove('navAutoOn','navDock');const d=$('navDrawer');if(d&&!prevCol)d.classList.remove('collapsed')}
+function autoOn(){if(R.classList.contains('navAutoOn'))return;const d=$('navDrawer');if(!d)return;prevCol=d.classList.contains('collapsed');d.classList.add('collapsed');R.classList.add('navDock','navAutoOn');const bd=$('navDrawerBackdrop');if(bd&&!bd.hidden)toggleNavDrawer(false)}
+function sync(){tick=0;const real=R.classList.contains('navDock')&&!R.classList.contains('navAutoOn');const want=!real&&!R.classList.contains('lg-open')&&anyOpen();if(want)autoOn();else autoOff()}
+const q=()=>{if(!tick)tick=setTimeout(sync,30)};
+new MutationObserver(q).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','hidden']});
+document.addEventListener('click',e=>{if(!R.classList.contains('navAutoOn'))return;const pin=e.target.closest('#navPin'),col=e.target.closest('#navCollapse');if(!pin&&!col)return;e.stopImmediatePropagation();e.preventDefault();autoOff();toggleNavDock(true)},true);
+q()})();
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if($('riderDetailsPanel').style.display==='flex')closeRiderDetails();else if($('performanceReportsPanel').style.display==='flex')closePerformanceReports();else if(!$('navDrawerBackdrop').hidden)toggleNavDrawer(false)});
 const PERFORMANCE_REPORT_IDS=['top','bot','lo1','zeroOrders','lo2','lo3','ch5'];
 PERFORMANCE_REPORT_IDS.forEach(id=>{const node=$(id),card=node&&node.closest('.card');if(card)card.classList.remove('performance-report-card')});
