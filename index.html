@@ -5550,14 +5550,29 @@ function bookingShiftEndTimestamp(row){
 }
 function bookingParseGviz(response){
   if(!response||response.status==='error'||!response.table)throw new Error(response&&response.errors&&response.errors[0]?response.errors[0].detailed_message:'جوجل لم يرجع بيانات قابلة للقراءة.');
+  /* 3 Dec: the shift sheet gained a column (two "shift status" columns now), which pushed the dates one to the right
+     and emptied the page. Columns are found by their header label instead of a fixed position, so the next inserted
+     column cannot break it again; the old positions stay as the fallback when labels are missing. */
+  const headers=(response.table.cols||[]).map(column=>String(column&&column.label||'').trim().toLowerCase().replace(/[\s_]+/g,''));
+  const col=(pattern,fallback)=>{const index=headers.findIndex(header=>pattern.test(header));return index<0?fallback:index};
+  const columns={
+    id:col(/^employeeid$/,1),
+    name:col(/^employeename$/,2),
+    startingPoint:col(/^startingpoint$/,4),
+    date:col(/^plannedstartdate$/,7),
+    endDate:col(/^plannedenddate$/,8),
+    start:col(/^plannedstarttime$/,9),
+    end:col(/^plannedendtime$/,10),
+    duration:col(/^plannedduration$/,11)
+  };
   const rows=[];
   for(const sourceRow of response.table.rows||[]){
     const cells=sourceRow&&sourceRow.c||[],cell=index=>cells[index]||null;
-    const id=bookingCellText(cell(1),'text').replace(/\.0$/,'').trim(),name=bookingCellText(cell(2),'text').trim(),startingPoint=bookingCellText(cell(4),'text').trim(),
-      date=bookingCellText(cell(7),'date'),start=bookingCellText(cell(9),'time'),end=bookingCellText(cell(10),'time'),
-      duration=bookingCellText(cell(11),'duration');
+    const id=bookingCellText(cell(columns.id),'text').replace(/\.0$/,'').trim(),name=bookingCellText(cell(columns.name),'text').trim(),startingPoint=bookingCellText(cell(columns.startingPoint),'text').trim(),
+      date=bookingCellText(cell(columns.date),'date'),start=bookingCellText(cell(columns.start),'time'),end=bookingCellText(cell(columns.end),'time'),
+      duration=bookingCellText(cell(columns.duration),'duration');
     if(!id||!date)continue;
-    rows.push({id,name,startingPoint,date,endDate:bookingCellText(cell(8),'date'),start,end,duration,minutes:bookingDurationMinutes(duration)});
+    rows.push({id,name,startingPoint,date,endDate:bookingCellText(cell(columns.endDate),'date'),start,end,duration,minutes:bookingDurationMinutes(duration)});
   }
   if(!rows.length)throw new Error('لم يتم العثور على حجوزات صالحة في الأعمدة B وC وE وH وJ وK وL.');
   return rows;
