@@ -9354,21 +9354,23 @@ function fillChartRows(){try{if(window.innerWidth<700)return;document.querySelec
 setInterval(fillChartRows,1500);window.addEventListener('resize',fillChartRows);window.addEventListener('load',()=>setTimeout(fillChartRows,500));
 </script>
 <style id="mfNoHoverLift">/* 3 Dec (user 53515900, Windows app): the desktop hover lift (transform) on .card made the card the anchor of position:fixed, so an open filter dropdown landed far below its filter. While a dropdown is open the card does not lift. To undo delete this style block. */.card:has(.multi-filter.is-open),.card:has(.multi-filter.is-open):hover{transform:none!important;transition:none!important}</style>
-<script>/* 3 Dec (54492607): auto-update - the page watches the deployed build and refreshes itself, so nobody
-   has to press Ctrl+R or restart the app. Every deploy changes the ETag of the served index.html; we compare
-   it with the one captured at load. Gentle: checks every 5 minutes plus on focus/visibility/online, never
-   reloads while a modal or a text field is in use (it shows a small pill instead and applies the update at the
-   next safe moment), and never reloads twice for the same build (no loop while the edge is still catching up). */
+<script>/* 3 Dec (54492607, 54516063): update notice - the page watches the deployed build and TELLS the user a
+   new version is live. It never reloads by itself: Micheal's rule is that a refresh must never interrupt work or
+   throw away an open page, so the only way an update happens is a tap on the pill. Every deploy changes the ETag
+   of the served index.html; we compare it with the one captured at load, every 5 minutes and on focus/visibility. */
 (function(){
  try{
-  var KEY='tmh_au_reload';
   var cur=null,banner=null;
   function norm(e){return String(e||'').replace(/^W\//,'').replace(/"/g,'')}
   function ver(){return fetch(location.origin+'/',{method:'HEAD',cache:'no-store'}).then(function(r){return norm(r.headers.get('etag'))}).catch(function(){return ''})}
-  function busy(){try{if(document.hidden)return true;var ovs=document.querySelectorAll('.ov');for(var i=0;i<ovs.length;i++){var o=ovs[i];if(o.id==='lg')continue;if(getComputedStyle(o).display!=='none')return true}var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true}catch(e){}return false}
-  function pill(){if(banner)return;banner=document.createElement('button');banner.type='button';banner.id='auPill';banner.textContent='\u{1F504} \u0641\u064A\u0647 \u0646\u0633\u062E\u0629 \u062C\u062F\u064A\u062F\u0629 \u2014 \u0627\u0636\u063A\u0637 \u0644\u0644\u062A\u062D\u062F\u064A\u062B';
-   banner.style.cssText='position:fixed;inset-inline:0;bottom:16px;margin:0 auto;width:max-content;max-width:88vw;z-index:99998;padding:10px 16px;border:0;border-radius:999px;background:#2563eb;color:#fff;font:600 13px system-ui;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:pointer';
-   banner.onclick=function(){location.reload()};document.body.appendChild(banner)}
+  function pill(){
+   if(banner||!document.body)return;
+   banner=document.createElement('button');banner.type='button';banner.id='auPill';
+   banner.textContent='\u{1F504} \u0641\u064A\u0647 \u0646\u0633\u062E\u0629 \u062C\u062F\u064A\u062F\u0629 \u2014 \u0627\u0636\u063A\u0637 \u0644\u0644\u062A\u062D\u062F\u064A\u062B';
+   banner.style.cssText='position:fixed;inset-inline:0;bottom:calc(16px + env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:88vw;z-index:99998;padding:10px 16px;border:0;border-radius:999px;background:#2563eb;color:#fff;font:600 13px system-ui;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:pointer';
+   banner.onclick=function(){try{location.reload()}catch(e){}};
+   document.body.appendChild(banner);
+  }
   function unpill(){if(banner){banner.remove();banner=null}}
   function tick(first){
    if(!navigator.onLine)return;
@@ -9376,9 +9378,7 @@ setInterval(fillChartRows,1500);window.addEventListener('resize',fillChartRows);
     if(!v)return;
     if(first||cur===null){cur=v;return}
     if(v===cur){unpill();return}
-    if(busy()){pill();return}
-    try{var s=JSON.parse(sessionStorage.getItem(KEY)||'{}');if(s.v===v&&Date.now()-(s.t||0)<600000){pill();return}sessionStorage.setItem(KEY,JSON.stringify({v:v,t:Date.now()}))}catch(e){}
-    unpill();location.reload();
+    pill();               /* notice only - never reload on our own */
    })
   }
   function start(){
