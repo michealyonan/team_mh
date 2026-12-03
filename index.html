@@ -1340,6 +1340,11 @@ html:not(.navDock) .nav-drawer:not(.collapsed) .nav-drawer-links .btn:is([style*
 <style id="navIconCss">/* 3 Dec: the strip icon is its own element (not ::first-letter, which iOS dropped for some emoji such as the payout one) */.nav-drawer.collapsed .nav-drawer-links .btn .nav-ic,html.navDock #navDrawer .nav-drawer-links .btn .nav-ic{font-size:20px!important;line-height:44px;display:inline-block;white-space:nowrap;color:inherit}</style>
 </head>
 <body>
+<script id="appDialogJs">/* styled in-app alert (replaces native browser alert); restore: delete this script */
+(function(){const Q=[];let open=false;function show(){if(open||!Q.length)return;open=true;const msg=Q.shift();let m=document.getElementById('alModal');if(!m){m=document.createElement('div');m.id='alModal';m.setAttribute('role','alertdialog');m.setAttribute('aria-modal','true');m.style.cssText='display:none;position:fixed;inset:0;background:#000c;z-index:99990;padding:16px;align-items:center;justify-content:center';m.innerHTML='<div class="card" dir="rtl" style="max-width:420px;width:100%;padding:18px;margin:auto;text-align:center"><div id="alMsg" style="margin-bottom:16px;line-height:1.9;white-space:pre-line;font-weight:700;word-break:break-word"></div><button class="btn pr" id="alOk" type="button" style="min-width:120px">تمام</button></div>';document.body.appendChild(m);const close=()=>{m.style.display='none';open=false;setTimeout(show,0)};m._close=close;m.addEventListener('click',e=>{if(e.target===m)close()});m.querySelector('#alOk').onclick=close;document.addEventListener('keydown',e=>{if(m.style.display==='flex'&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();close()}})}document.getElementById('alMsg').textContent=msg;m.style.display='flex';setTimeout(()=>{try{m.querySelector('#alOk').focus()}catch(e){}},30)}
+window.alert=function(msg){Q.push(msg==null?'':String(msg));if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}})();
+</script>
+
 <div id="bootSplash" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 20%,#1d3c6a 0,#111b30 38%,#0b0f19 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#eaf4ff"><img src="./logo-splash.jpg?v=1" alt="TEAM MH" width="672" height="410" decoding="async" style="display:block;width:clamp(120px,30vw,160px);height:auto;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:splashPulse 1.8s ease-in-out infinite"><div style="font-weight:800;font-size:17px">أهلًا بيك</div><div style="font-size:13px;opacity:.75">جاري التحميل…</div></div>
 <style>@keyframes splashPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}@keyframes motoRide{0%,100%{transform:translateX(-4px) rotate(-4deg)}50%{transform:translateX(4px) rotate(4deg)}}</style>
 <script>document.documentElement.classList.add('sp-open')</script>
@@ -4353,7 +4358,7 @@ function uavOpen(el){
  if(u in UPH)show();else api('/api/auth/profile/photo?u='+encodeURIComponent(u)).then(d=>{UPH[u]=(d&&d.photo)||'';show()}).catch(()=>{});
 }
 async function reU(i){if(!CUR||CUR.r!=='admin')return;const a=getU();try{await api('/api/auth/admin/users/reactivate',{method:'POST',body:{u:a[i].u}});await refreshUsers();ru()}catch(e){alert('تعذّرت إعادة التفعيل: '+authErr(e))}}
-async function du(i){if(!CUR||CUR.r!=='admin')return;const a=getU();if(a[i].r==='admin'&&a.filter(x=>x.r==='admin').length<2)return alert('لازم يفضل أدمن واحد على الأقل');if(!confirm('حذف '+a[i].n+'؟'))return;try{await api('/api/auth/admin/users/delete',{method:'POST',body:{u:a[i].u}});setPW(a[i].u,null);if(EDITING_USER===a[i].u.toLowerCase()){EDITING_USER=null;$('na').textContent='➕ إضافة / تحديث'}await refreshUsers();ru()}catch(e){alert('تعذّر الحذف: '+authErr(e))}}
+async function du(i){if(!CUR||CUR.r!=='admin')return;const a=getU();if(a[i].r==='admin'&&a.filter(x=>x.r==='admin').length<2)return alert('لازم يفضل أدمن واحد على الأقل');if(!await askConfirm('حذف '+a[i].n+'؟'))return;try{await api('/api/auth/admin/users/delete',{method:'POST',body:{u:a[i].u}});setPW(a[i].u,null);if(EDITING_USER===a[i].u.toLowerCase()){EDITING_USER=null;$('na').textContent='➕ إضافة / تحديث'}await refreshUsers();ru()}catch(e){alert('تعذّر الحذف: '+authErr(e))}}
 let REG_ITEMS=[];
 async function renderRegs(){
   const w=$('regWrap');if(!w)return;
@@ -4363,7 +4368,7 @@ async function renderRegs(){
   $('regList').innerHTML=REG_ITEMS.map(x=>`<div class="card" style="margin:6px 0;padding:10px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(x.n)}</b><span class="sub" dir="ltr" style="margin:0">${esc(x.u)}</span><span style="margin-inline-start:auto;display:flex;gap:6px"><button class="btn pr" type="button" onclick="aprOpen('${esc(x.u)}')">✅ موافقة</button><button class="btn" type="button" onclick="regReject('${esc(x.u)}')">❌ رفض</button></span></div><div class="sub" style="margin:4px 0 0" dir="ltr">✉️ ${esc(x.email||'—')} · 📱 ${esc(x.phone||'—')} · ${x.channel==='whatsapp'?'واتساب':'جيميل'}</div></div>`).join('');
 }
 function regFind(u){return REG_ITEMS.find(x=>x.u===u)||{u,n:u}}
-async function regReject(u){const x=regFind(u);if(!confirm('رفض وحذف طلب "'+x.n+'"؟ مش هيقدر يدخل بالبيانات دي.'))return;
+async function regReject(u){const x=regFind(u);if(!await askConfirm('رفض وحذف طلب "'+x.n+'"؟ مش هيقدر يدخل بالبيانات دي.'))return;
   try{await api('/api/auth/admin/registrations/reject',{method:'POST',body:{u}});await renderRegs();await refreshUsers();ru()}catch(e){alert('تعذّر الرفض: '+authErr(e))}}
 let APR_U=null;
 function aprSc(){
@@ -4422,7 +4427,7 @@ async function noAccCreateAll(){
   const rows=NOACC_ROWS.filter(x=>!x.dup);
   const dups=NOACC_ROWS.filter(x=>x.dup).length;
   if(!rows.length){alert('مفيش مشرفين من غير حساب');return}
-  if(!confirm('هيتعمل '+rows.length+' حساب مشرف جديد (supN + كلمة مرور عشوائية) ومربوطين باسم المشرف في الشيت.'+(dups?'\nهيتخطى '+dups+' اسم متكرر.':'')+'\nبعد الإنشاء هينزل ملف فيه الاسم واسم المستخدم وكلمة المرور - كلمة المرور مش هتتعرض تاني.\nتكمل؟'))return;
+  if(!await askConfirm('هيتعمل '+rows.length+' حساب مشرف جديد (supN + كلمة مرور عشوائية) ومربوطين باسم المشرف في الشيت.'+(dups?'\nهيتخطى '+dups+' اسم متكرر.':'')+'\nبعد الإنشاء هينزل ملف فيه الاسم واسم المستخدم وكلمة المرور - كلمة المرور مش هتتعرض تاني.\nتكمل؟'))return;
   if(btn){btn.disabled=true;btn.textContent='جاري الإنشاء…'}
   try{
     const d=await api('/api/auth/admin/users/bulk-sups',{method:'POST',body:{names:rows.map(x=>x.name)}});
@@ -4520,8 +4525,8 @@ async function supRepRun(dry){
   const usePick=!dry&&SUPREP_LAST.length>0&&picked.length<SUPREP_LAST.length;
   if(usePick){
     if(!picked.length){$('srStatus').textContent='مفيش مشرفين متحددين — علّم ✓ على اللي عايز تبعتلهم ❌';return}
-    if(!confirm('هيتبعت إيميل لـ '+picked.length+' مشرف بس (اللي علّمت عليهم)، مرفق فيه ملف إكسل ببيانات مناديب كل واحد بس. متأكد؟'))return;
-  }else if(!dry&&!confirm('هيتبعت دلوقتي إيميل لكل مشرف على الإيميل المسجل في حسابه، مرفق فيه ملف إكسل ببيانات مناديبه بس. متأكد؟'))return;
+    if(!await askConfirm('هيتبعت إيميل لـ '+picked.length+' مشرف بس (اللي علّمت عليهم)، مرفق فيه ملف إكسل ببيانات مناديب كل واحد بس. متأكد؟'))return;
+  }else if(!dry&&!await askConfirm('هيتبعت دلوقتي إيميل لكل مشرف على الإيميل المسجل في حسابه، مرفق فيه ملف إكسل ببيانات مناديبه بس. متأكد؟'))return;
   $('srStatus').textContent='⏳ جاري '+(dry?'تجهيز المعاينة':'إرسال التقارير')+'...';$('srResult').innerHTML='';SUPREP_LAST=[];
   try{
     const body={types,d1,d2,dryRun:dry};
@@ -4561,7 +4566,7 @@ async function usersPayload(){
     if(VAULT&&!VP)await unlockV();
     if(!VAULT&&!VP)VP=prompt('اختار كلمة سر للخزنة (بيها هتشوف الباسوردات من أي جهاز). متنساهاش — لو ضاعت مفيش استرجاع. سيبها فاضية لو مش عايز تحفظ الباسوردات:')||null;
     if(VP)vault=await vEnc(b,VP);
-    else if(VAULT&&!confirm('كلمة سر الخزنة مش متفكّة، فالباسوردات الجديدة مش هتتحفظ في الخزنة. تكمل تنزيل النسخة؟'))return null}
+    else if(VAULT&&!await askConfirm('كلمة سر الخزنة مش متفكّة، فالباسوردات الجديدة مش هتتحفظ في الخزنة. تكمل تنزيل النسخة؟'))return null}
   return{users:getU(),vault}}
 $('downloadUpdated').onclick=async()=>{if(!CUR||CUR.r!=='admin')return;
   await refreshUsers();
@@ -7446,7 +7451,7 @@ async function toggleDbMode(){
   alert('تم التحويل، الشغل دلوقتي على '+(r.mode==='turso'?'Turso':'Cloudflare D1')+'.');
  }catch(e){ alert('التحويل ما كملش — '+(e.message||e)); loadDbModeState() }
 }
-// 27 Nov (Micheal 24235100): themed in-app confirm instead of the native browser confirm()
+// 27 Nov (Micheal 24235100): themed in-app confirm instead of the native browser await askConfirm()
 function askConfirm(msg){
  return new Promise(res=>{
   let m=$('cfModal');
@@ -8135,7 +8140,7 @@ $('extSelectClear').addEventListener('click',()=>{extClearReview();extSelected.c
 
 $('extSubmit').addEventListener('click',async()=>{extClearReview();const m=$('extMessage');if($('extQuickMode').checked){extQuickReview();return}const visibleIds=new Set(extVisibleRiders().map(r=>String(r.rider_id))),ids=[...extSelected].filter(id=>visibleIds.has(id));if(!ids.length){m.textContent='اختار مندوب واحد على الأقل';return}const city=$('extCity').value;if(!city){m.textContent='اختار المدينة / الزون';return}const durLabel=extNormZone(city)==='الإسكندرية'?$('extDurationAlex').value:$('extDuration').value;if(extAction==='extend'&&!durLabel){m.textContent='اختار وقت نهاية المد';return}if(extAction==='break'&&extNormZone(city)==='الإسكندرية'&&!$('extReason').value){m.textContent='اختار سبب فك البريك';return}
  $('extSubmit').disabled=true;m.textContent='مراجعة بيانات اللايف والحجز…';try{await refreshLive();extBuildLiveMap();await extRenderShiftTable();if(extAction==='break')extRenderBreakTable();extSourceStatus();extRenderRiders();const lines=[];for(const id of ids){const r=extRiders.find(r=>String(r.rider_id)===id),lv=extLiveMap.get(id),b=extBookingMap.get(id);let error='';if(!lv)error='لا توجد حالة لايف حديثة';else if(!b||!b.lastEndKey)error='مفيش شيفت محجوز النهاردة';else if(!/\d{1,2}:\d{2}/.test(lv.session||'')||!['WORKING','BREAK','READY','STARTING','ENDING'].includes(lv.state))error='المندوب مش شغال على شيفت حاليًا';else if(extAction==='break'&&lv.state!=='BREAK')error='المندوب مش على بريك';const target=extAction==='extend'?extEndTarget(id,0):null;if(extAction==='extend'&&!target&&!error)error='وقت نهاية الشيفت غير صالح';if(error){lines.push('<p>⛔ '+esc(r?.name||id)+' ('+esc(id)+'): '+esc(error)+'</p>');continue}const body={action:extAction,rider_id:id,city,duration:durLabel,reason:extNormZone(city)==='الإسكندرية'?$('extReason').value:'',zone:['الغردقة','السويس','الإسماعيلية'].includes(extNormZone(city))?$('extZone').value.trim():''};extPending.push(body);lines.push('<p>✅ '+esc(r?.name||id)+' ('+esc(id)+')'+(target?'<br>آخر شيفت: '+extClockLabel(target.original)+'<br>نهاية المد المطلوبة: '+esc(durLabel):'، فك البريك')+'</p>')}$('extReviewRows').innerHTML=lines.join('');$('extPrefillWrap').innerHTML='';$('extConfirm').textContent='تأكيد وإرسال الطلبات';$('extConfirm').disabled=!extPending.length;$('extReview').hidden=false;m.textContent='راجع '+extPending.length+' طلب صالح قبل التأكيد. الطلبات المرفوضة مش هتتبعت.'}catch(e){m.textContent='تعذّرت المراجعة: '+(e.message||e)}finally{$('extSubmit').disabled=false}});
-$('extConfirm').addEventListener('click',async()=>{const jobs=extPending.map(j=>({...j}));if(!jobs.length)return;$('extConfirm').disabled=true;$('extSubmit').disabled=true;const m=$('extMessage');let sent=0;let queued=0;const failed=[];let extPhoneOnline=false;try{const pa=await api('/api/forms/phone-agent');extPhoneOnline=!!(pa&&pa.online)}catch(e){}if(extPhoneOnline&&jobs.length&&!window.confirm('📲 الطلب ده هيتبعت من موبايلك أوتوماتيك وهيتسجّل في الفورم على طول. متأكد عايز تكمل؟')){m.textContent='اتلغي — مفيش طلب اتبعت';return}try{if(jobs.some(j=>!j.manual)){await refreshLive();extBuildLiveMap()}for(const job of jobs){if(job.manual){const block=extQuickKnownBlock(job.rider_id);if(block){failed.push(job.rider_id+'، '+block);continue}}const lv=extLiveMap.get(job.rider_id);if(!job.manual&&(!lv||(job.action==='break'&&lv.state!=='BREAK'))){failed.push(job.rider_id+'، الحالة اتغيّرت أو بقت قديمة');continue}try{if(extPhoneOnline){await api('/api/forms/phone-enqueue',{method:'POST',body:job});queued++}else{const response=await api('/api/forms/submit',{method:'POST',body:job});sent++;if(response.log_saved===false)failed.push(job.rider_id+'، اتأكد الإرسال لكن تعذّر حفظ السجل، متبعتش تاني')}}catch(e){const em=String(e.message||e);const emap={rate_limited:'تباعد حماية للفورم: استنى ~دقيقتين وجرّب تاني',uncertain_check_sheet:'الطلب السابق لنفس الكود غير مؤكد: راجع الشيت قبل أي إعادة',already_submitted:'نفس الطلب اتسجل خلال آخر 30 دقيقة، مش محتاج إعادة',unconfirmed_check_sheet:'الطلب لم يتأكد: ممكن يكون وصل، راجع الشيت قبل أي إعادة',gateway_hold:'الطلب لم يصل: جوجل أوقفت الإرسال الآلي مؤقتًا — ابعته فورًا من تاب الأمر اليدوي بزرار الموبايل',relay_auth_expired:'فشل: جلسة الفورم انتهت، بلّغ الإدارة',relay_failed:'فشل الإرسال: لم يصل، جرّب تاني بعد شوية',already_queued:'نفس الطلب موجود بالفعل في طابور الموبايل'};failed.push(job.rider_id+'، '+(emap[em]||em))}m.textContent='تم '+sent+' من '+jobs.length}m.textContent=(sent?'اترسل وأتأكد '+sent+' طلب ✓':'')+(queued?(sent?' | ':'')+'📲 '+queued+' طلب في طابور موبايلك — هيتنفذ أوتوماتيك والنتيجة في السجل خلال دقيقة':'')+(!sent&&!queued?'مفيش طلب اترسل':'')+(failed.length?' | لم يصل: '+failed.join(' | '):'');extClearReview();extLoadLog()}finally{$('extSubmit').disabled=false;$('extConfirm').disabled=false}});
+$('extConfirm').addEventListener('click',async()=>{const jobs=extPending.map(j=>({...j}));if(!jobs.length)return;$('extConfirm').disabled=true;$('extSubmit').disabled=true;const m=$('extMessage');let sent=0;let queued=0;const failed=[];let extPhoneOnline=false;try{const pa=await api('/api/forms/phone-agent');extPhoneOnline=!!(pa&&pa.online)}catch(e){}if(extPhoneOnline&&jobs.length&&!await askConfirm('📲 الطلب ده هيتبعت من موبايلك أوتوماتيك وهيتسجّل في الفورم على طول. متأكد عايز تكمل؟')){m.textContent='اتلغي — مفيش طلب اتبعت';return}try{if(jobs.some(j=>!j.manual)){await refreshLive();extBuildLiveMap()}for(const job of jobs){if(job.manual){const block=extQuickKnownBlock(job.rider_id);if(block){failed.push(job.rider_id+'، '+block);continue}}const lv=extLiveMap.get(job.rider_id);if(!job.manual&&(!lv||(job.action==='break'&&lv.state!=='BREAK'))){failed.push(job.rider_id+'، الحالة اتغيّرت أو بقت قديمة');continue}try{if(extPhoneOnline){await api('/api/forms/phone-enqueue',{method:'POST',body:job});queued++}else{const response=await api('/api/forms/submit',{method:'POST',body:job});sent++;if(response.log_saved===false)failed.push(job.rider_id+'، اتأكد الإرسال لكن تعذّر حفظ السجل، متبعتش تاني')}}catch(e){const em=String(e.message||e);const emap={rate_limited:'تباعد حماية للفورم: استنى ~دقيقتين وجرّب تاني',uncertain_check_sheet:'الطلب السابق لنفس الكود غير مؤكد: راجع الشيت قبل أي إعادة',already_submitted:'نفس الطلب اتسجل خلال آخر 30 دقيقة، مش محتاج إعادة',unconfirmed_check_sheet:'الطلب لم يتأكد: ممكن يكون وصل، راجع الشيت قبل أي إعادة',gateway_hold:'الطلب لم يصل: جوجل أوقفت الإرسال الآلي مؤقتًا — ابعته فورًا من تاب الأمر اليدوي بزرار الموبايل',relay_auth_expired:'فشل: جلسة الفورم انتهت، بلّغ الإدارة',relay_failed:'فشل الإرسال: لم يصل، جرّب تاني بعد شوية',already_queued:'نفس الطلب موجود بالفعل في طابور الموبايل'};failed.push(job.rider_id+'، '+(emap[em]||em))}m.textContent='تم '+sent+' من '+jobs.length}m.textContent=(sent?'اترسل وأتأكد '+sent+' طلب ✓':'')+(queued?(sent?' | ':'')+'📲 '+queued+' طلب في طابور موبايلك — هيتنفذ أوتوماتيك والنتيجة في السجل خلال دقيقة':'')+(!sent&&!queued?'مفيش طلب اترسل':'')+(failed.length?' | لم يصل: '+failed.join(' | '):'');extClearReview();extLoadLog()}finally{$('extSubmit').disabled=false;$('extConfirm').disabled=false}});
 $('riderMapB').addEventListener('click',event=>{event.stopPropagation();openRiderMap()});
 $('riderMapClose').addEventListener('click',closeRiderMap);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('riderMapPanel').style.display==='flex')closeRiderMap()});
@@ -8288,7 +8293,7 @@ $('bookingWaProgressPrev').onclick=()=>{bookingWaProgressPage=Math.max(0,booking
 $('bookingWaOpen').onclick=bookingWaOpen;$('bookingWaReview').onclick=bookingWaReview;$('bookingWaConfirm').onclick=bookingWaConfirm;
 function bookingWaPause(){if(!bookingWaRunning)return;bookingWaPaused=true;$('bookingWaResume').hidden=false;$('bookingWaPause').hidden=true;$('bookingWaProgress').textContent='متوقف مؤقتًا بعد الرسالة الحالية. عدّل النص وراجع قبل الاستكمال.'}
 $('bookingWaPause').onclick=bookingWaPause;
-$('bookingWaResume').onclick=()=>{if(!bookingWaRunning||!bookingWaPaused)return;const text=$('bookingWaText').value.trim(),pending=bookingWaProgressRows.filter(r=>r.state==='pending').length;if(!text){$('bookingWaProgress').textContent='اكتب نص الرسالة قبل الاستكمال.';return}if(!confirm('استكمال الإرسال إلى '+pending+' مستلم متبقي بالنص التالي؟\n\n'+text+'\n\nالفاصل '+Math.max(45,Number($('bookingWaDelay').value)||45)+' ثانية.\nالرسائل اللي بدأت أو اتبعتت مش هتتغير.'))return;bookingWaCurrentDraft.text=text;$('bookingWaPreviewText').textContent=text;bookingWaPaused=false;$('bookingWaResume').hidden=true;$('bookingWaPause').hidden=false;$('bookingWaProgress').textContent='تم تأكيد النص. جاري الاستكمال بعد الفاصل المحدد.'};
+$('bookingWaResume').onclick=async()=>{if(!bookingWaRunning||!bookingWaPaused)return;const text=$('bookingWaText').value.trim(),pending=bookingWaProgressRows.filter(r=>r.state==='pending').length;if(!text){$('bookingWaProgress').textContent='اكتب نص الرسالة قبل الاستكمال.';return}if(!await askConfirm('استكمال الإرسال إلى '+pending+' مستلم متبقي بالنص التالي؟\n\n'+text+'\n\nالفاصل '+Math.max(45,Number($('bookingWaDelay').value)||45)+' ثانية.\nالرسائل اللي بدأت أو اتبعتت مش هتتغير.'))return;bookingWaCurrentDraft.text=text;$('bookingWaPreviewText').textContent=text;bookingWaPaused=false;$('bookingWaResume').hidden=true;$('bookingWaPause').hidden=false;$('bookingWaProgress').textContent='تم تأكيد النص. جاري الاستكمال بعد الفاصل المحدد.'};
 $('bookingWaText').oninput=()=>{if(bookingWaRunning)bookingWaPause();else bookingWaInvalidate()};
 $('bookingWaDelay').oninput=()=>{if(bookingWaRunning)bookingWaPause()};
 $('bookingWaSup').onchange=function(){bookingWaSup=this.value;const days=filterValues('bookingDate');if(days.length===1&&!bookingWaRunning)bookingWaBuildCandidates(days[0])};
@@ -8306,7 +8311,7 @@ async function waSlotChanged(){waSlot=$('waSlot').value||'1';await waRefresh()}
 async function waAddNumber(){const used=waSlots.map(x=>x.slot);let next='2';while(used.includes(next)&&+next<3)next=String(+next+1);if(used.includes(next)||waSlots.length>=3){$('waState').textContent='وصلت للحد الأقصى للأرقام المتاحة حاليًا';return}waSlot=next;waSlots.push({slot:next,state:'offline',phone:''});waSlots.sort((a,b)=>a.slot.localeCompare(b.slot));waRenderSlots();await waConnect()}
 async function waConnect(){if(waBusy)return;waBusy=true;try{waShow(await waApi('connect',{}));await waRefresh();waLoadSlots()}catch(e){$('waState').textContent=e.message}finally{waBusy=false}}
 async function waRefresh(){try{const d=await waApi('qr');waShow(d);const cur=waSlots.find(x=>x.slot===waSlot);if(cur){if(d.state)cur.state=d.state;if(d.phone)cur.phone=d.phone;waRenderSlots()}}catch(e){$('waState').textContent=e.message;$('waQR').hidden=true;$('waQR').style.display='none'}}
-async function waDisconnect(logout){if(logout&&!confirm('إلغاء ربط الرقم الحالي وحذف جلسته المحفوظة؟'))return;try{await waApi(logout?'logout':'disconnect',{});waShow({state:'offline'});const cur=waSlots.find(x=>x.slot===waSlot);if(cur){cur.state='offline';if(logout)cur.phone='';waRenderSlots()}}catch(e){$('waState').textContent=e.message}}
+async function waDisconnect(logout){if(logout&&!await askConfirm('إلغاء ربط الرقم الحالي وحذف جلسته المحفوظة؟'))return;try{await waApi(logout?'logout':'disconnect',{});waShow({state:'offline'});const cur=waSlots.find(x=>x.slot===waSlot);if(cur){cur.state='offline';if(logout)cur.phone='';waRenderSlots()}}catch(e){$('waState').textContent=e.message}}
 function waNormPhone(v){let d=String(v||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(/^0?1\d{9}$/.test(d))d='20'+d.replace(/^0/,'');return d}
 /* 1 Dec: fill the recipients list from an Excel/CSV file. Only reads the numbers into the boxes; the normal review + confirm in waSend() still runs before anything is sent. */
 const WA_IMPORT_MAX=200;
@@ -8327,7 +8332,7 @@ async function waImportFile(inp){const st=$('waImportStatus'),f=inp.files&&inp.f
   st.textContent=m+(ok.length?'. راجع الأرقام وبعدين «مراجعة وتأكيد الإرسال».':'');st.style.color=ok.length?'':'#dc2626'}
  catch(e){st.textContent='مش قادر أقرا الملف — '+(e&&e.message||e);st.style.color='#dc2626'}}
 function waAddRecipient(){const l=$('waToList');if(!l)return;const i=document.createElement('input');i.className='waTo';i.inputMode='tel';i.placeholder='01xxxxxxxxx';i.dir='ltr';l.appendChild(i);i.focus()}
-async function waSend(){if(waBusy)return;const tos=[...document.querySelectorAll('#waToList .waTo')].map(i=>waNormPhone(i.value)).filter(Boolean);const bad=tos.filter(t=>!/^\d{10,15}$/.test(t));const text=$('waText').value.trim();if(!tos.length||bad.length||!text){$('waReceipt').textContent='راجع أرقام المستلمين ونص الرسالة';return}if(!confirm('هتتبعت من رقم واتس اب المرتبط بحسابك إلى '+tos.length+' رقم:\n'+tos.map(t=>'+'+t).join('\n')+'\n\n'+text+'\n\nتأكيد الإرسال؟'))return;waBusy=true;$('waReview').disabled=true;let ok=0;const failed=[];for(const to of tos){const id=crypto.randomUUID();try{const d=await waApi('send',{to,text,id,confirm:true});waLastJob=id;if(d.state==='sent'){ok++;continue}await new Promise(r=>setTimeout(r,1800));const receipt=await waApi('receipt?id='+encodeURIComponent(id));if(receipt.state==='sent')ok++;else failed.push('+'+to+(receipt.error?' ('+receipt.error+')':''))}catch(e){failed.push('+'+to)}await new Promise(r=>setTimeout(r,400))}$('waReceipt').textContent=(ok===tos.length?'تم الإرسال لكل الأرقام ✅':'تم الإرسال لـ '+ok+' من '+tos.length+(failed.length?' — فشل: '+failed.join('، '):''));waBusy=false;$('waReview').disabled=false}
+async function waSend(){if(waBusy)return;const tos=[...document.querySelectorAll('#waToList .waTo')].map(i=>waNormPhone(i.value)).filter(Boolean);const bad=tos.filter(t=>!/^\d{10,15}$/.test(t));const text=$('waText').value.trim();if(!tos.length||bad.length||!text){$('waReceipt').textContent='راجع أرقام المستلمين ونص الرسالة';return}if(!await askConfirm('هتتبعت من رقم واتس اب المرتبط بحسابك إلى '+tos.length+' رقم:\n'+tos.map(t=>'+'+t).join('\n')+'\n\n'+text+'\n\nتأكيد الإرسال؟'))return;waBusy=true;$('waReview').disabled=true;let ok=0;const failed=[];for(const to of tos){const id=crypto.randomUUID();try{const d=await waApi('send',{to,text,id,confirm:true});waLastJob=id;if(d.state==='sent'){ok++;continue}await new Promise(r=>setTimeout(r,1800));const receipt=await waApi('receipt?id='+encodeURIComponent(id));if(receipt.state==='sent')ok++;else failed.push('+'+to+(receipt.error?' ('+receipt.error+')':''))}catch(e){failed.push('+'+to)}await new Promise(r=>setTimeout(r,400))}$('waReceipt').textContent=(ok===tos.length?'تم الإرسال لكل الأرقام ✅':'تم الإرسال لـ '+ok+' من '+tos.length+(failed.length?' — فشل: '+failed.join('، '):''));waBusy=false;$('waReview').disabled=false}
 </script>
 
 <style>
@@ -8599,7 +8604,7 @@ async function chatMonitorDelete(i){
   let a=CHAT_MON_A,b=CHAT_MON_B;
   if(typeof i==='number'){const cv=CHAT_MON_LIST[i];if(!cv)return;a=cv.a;b=cv.b}
   if(!a||!b||a===b)return;
-  if(!confirm('متأكد إنك عايز تمسح كل الرسايل بين الشخصين دول؟ مفيش رجوع.'))return;
+  if(!await askConfirm('متأكد إنك عايز تمسح كل الرسايل بين الشخصين دول؟ مفيش رجوع.'))return;
   try{
     const d=await api('/api/chat/delete',{method:'POST',body:{a,b}});
     if(typeof i==='number'){chatMonitorList()}
@@ -8779,11 +8784,11 @@ function hZoom(src){$('hZoomImg').src=src;$('hZoom').style.display='flex'}
    claim the just-queued job immediately (no poll wait). No-op elsewhere. */
 function tmhKickDesktop(){try{if(window.tmhDesktop&&typeof window.tmhDesktop.kick==='function')window.tmhDesktop.kick()}catch(e){}}
 async function hApprove(id){const sel=$('hApt_'+id);try{await api('/api/hiring/approve',{method:'POST',body:{id,hire_type:sel?sel.value:undefined}});tmhKickDesktop();alert('اتوافق ✅ الطلب في طابور الرفع على فورم الشركة — هيترفع تلقائي أول ما التطبيق على اللابتوب يكون مفتوح.');loadHiringList()}catch(e){alert('تعذّرت الموافقة: '+authErr(e))}}
-async function hReject(id){if(!confirm('رفض الطلب ده؟'))return;try{await api('/api/hiring/reject',{method:'POST',body:{id}});loadHiringList()}catch(e){alert('تعذّر الرفض: '+authErr(e))}}
+async function hReject(id){if(!await askConfirm('رفض الطلب ده؟'))return;try{await api('/api/hiring/reject',{method:'POST',body:{id}});loadHiringList()}catch(e){alert('تعذّر الرفض: '+authErr(e))}}
 async function hRetry(id){try{await api('/api/hiring/report',{method:'POST',body:{id,retry:true}});tmhKickDesktop();alert('اتعاد للطابور ✅');loadHiringList()}catch(e){alert('تعذّر: '+authErr(e))}}
 async function hDelete(id){
  const x=HIRING_LIST.find(y=>y.id===id);const nm=(x&&x.payload&&x.payload.rider_name)||('#'+id);
- if(!confirm('مسح طلب "'+nm+'" نهائي؟ مش هيعود تاني، حتى لو في طابور الرفع.'))return;
+ if(!await askConfirm('مسح طلب "'+nm+'" نهائي؟ مش هيعود تاني، حتى لو في طابور الرفع.'))return;
  try{await api('/api/hiring/delete',{method:'POST',body:{id}});loadHiringList()}catch(e){alert('تعذّر المسح: '+authErr(e))}
 }
 /* Micheal 25 Nov: site -> desktop shift commands (individual مد/فك بريك/فتح شيفت). */
@@ -8850,7 +8855,7 @@ async function shcSchedAdd(){
  if(action==='break'&&(target==='break_all'||city==='الإسكندرية')&&!reason){m.textContent='اختار سبب فك البريك (مطلوب للإسكندرية)';return}
  const actL=action==='extend'?'مد الشيفت':'فك البريك';
  const tgtL=target==='break_all'?'كل اللي على البريك وقت التنفيذ':'الأكواد: '+codes;
- if(!confirm('جدولة جديدة:\n'+actL+'\n'+tgtL+'\nالساعة '+time+' بتوقيت القاهرة\n'+(daily?'كل يوم':'مرة واحدة بس')+'\n\nالأمر هيتنفذ أوتوماتيك في معاده طالما تطبيق اللابتوب شغال. متأكد؟'))return;
+ if(!await askConfirm('جدولة جديدة:\n'+actL+'\n'+tgtL+'\nالساعة '+time+' بتوقيت القاهرة\n'+(daily?'كل يوم':'مرة واحدة بس')+'\n\nالأمر هيتنفذ أوتوماتيك في معاده طالما تطبيق اللابتوب شغال. متأكد؟'))return;
  $('shcSchedAdd').disabled=true;m.textContent='بيتحفظ…';
  try{
   await api('/api/shiftcmd/sched/add',{method:'POST',body:{action,target,codes,city,duration24,reason,time,daily}});
@@ -8863,7 +8868,7 @@ async function shcSchedToggle(id,en){
  try{await api('/api/shiftcmd/sched/toggle',{method:'POST',body:{id,enabled:!!en}});shcSchedRefresh()}catch(e){alert('تعذّر التغيير: '+authErr(e))}
 }
 async function shcSchedDel(id){
- if(!confirm('مسح الجدولة دي نهائي؟'))return;
+ if(!await askConfirm('مسح الجدولة دي نهائي؟'))return;
  try{await api('/api/shiftcmd/sched/del',{method:'POST',body:{id}});shcSchedRefresh()}catch(e){alert('تعذّر المسح: '+authErr(e))}
 }
 async function shcRefresh(){
@@ -8883,7 +8888,7 @@ async function shcRefresh(){
  $('shcList').innerHTML=rows.join('')||'<span class="sub">مفيش أوامر لسه</span>';
 }
 async function shcCancel(id){
- if(!confirm('إلغاء الأمر #'+id+' قبل ما التطبيق ينفذه؟'))return;
+ if(!await askConfirm('إلغاء الأمر #'+id+' قبل ما التطبيق ينفذه؟'))return;
  try{await api('/api/shiftcmd/delete',{method:'POST',body:{id}});shcRefresh()}catch(e){alert('تعذّر الإلغاء: '+authErr(e))}
 }
 async function shcSend(){
@@ -8899,7 +8904,7 @@ async function shcSend(){
  try{d=await api('/api/shiftcmd/list')}catch(e){m.textContent='تعذّر فحص التطبيق: '+authErr(e);return}
  if(!shcAgentOnline(d)){m.textContent='❌ تطبيق اللابتوب مش متصل دلوقتي — الأمر مش هيتنفذ. افتح التطبيق الأول وبعدين ابعت.';await shcRefresh();return}
  const sum=SHC_ACTION_L[action]+'\nكود المندوب: '+rider_id+'\nالمدينة: '+city+(action==='extend'?'\nنهاية المد: '+duration24:'')+(action==='break'&&reason?'\nالسبب: '+reason:'')+(action==='open'?'\nرقم المركبة: '+vehicle:'')+'\n\nالتطبيق على اللابتوب هينفذ الأمر ده أوتوماتيك خلال ثواني. متأكد؟';
- if(!confirm(sum))return;
+ if(!await askConfirm(sum))return;
  $('shcSend').disabled=true;m.textContent='بيتبعت…';
  try{
   const r=await api('/api/shiftcmd/submit',{method:'POST',body:{payload:{action,rider_id,city,duration24,reason,vehicle}}});
@@ -9179,13 +9184,13 @@ async function lgSaveStatus(){
 window.lgSaveStatus=lgSaveStatus;
 async function lgMarkPaid(){
  const c=LG_CUR,warn=c&&c.case_number?'⚠️ تنبيه مهم: المندوب ده عليه قضية رقم '+c.case_number+' — متأكد إنك استلمت الفلوس منه؟':'متأكد إنك استلمت الفلوس من المندوب؟';
- if(!confirm(warn))return;
+ if(!await askConfirm(warn))return;
  const m=$('lgNMsg');m.textContent='⏳ ...';
  try{await api('/api/legal/status',{method:'POST',body:{id:LG_CUR.id,status:'paid'}});m.textContent='✅ اتسجل السداد';lgRefresh()}catch(e){m.textContent='❌ '+authErr(e)}
 }
 window.lgMarkPaid=lgMarkPaid;
 async function lgDelete(){
- if(!confirm('مسح الحالة نهائيًا؟'))return;
+ if(!await askConfirm('مسح الحالة نهائيًا؟'))return;
  try{await api('/api/legal/delete',{method:'POST',body:{id:LG_CUR.id}});$('lgDetail').style.display='none';lgRefresh()}catch(e){alert(authErr(e))}
 }
 window.lgDelete=lgDelete;
