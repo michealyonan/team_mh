@@ -1311,6 +1311,7 @@ html.navDock:not(.lg-open) #mkPanel{inset-inline-end:352px}
 html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:106px}
 @media(max-width:699px){html.navDock:not(.lg-open) #mkPanel,html.navDock:not(.lg-open):has(#navDrawer.collapsed) #mkPanel{inset-inline-end:78px;width:min(380px,calc(100vw - 86px))}}
 @keyframes rfSpin{to{transform:rotate(360deg)}}#rf .rf-spin{display:inline-block;animation:rfSpin .9s linear infinite}#rf.rf-busy{opacity:.9;cursor:progress}</style>
+<style id="idlePageCss">#idleContent #idL{max-height:none!important}#idleContent>.card{margin-bottom:12px}</style>
 </head>
 <body>
 <div id="bootSplash" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 20%,#1d3c6a 0,#111b30 38%,#0b0f19 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#eaf4ff"><img src="./logo-splash.jpg?v=1" alt="TEAM MH" width="672" height="410" decoding="async" style="display:block;width:clamp(120px,30vw,160px);height:auto;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:splashPulse 1.8s ease-in-out infinite"><div style="font-weight:800;font-size:17px">أهلًا بيك</div><div style="font-size:13px;opacity:.75">جاري التحميل…</div></div>
@@ -1492,6 +1493,7 @@ html[dir="ltr"].navDock:not(.lg-open):has(#navDrawer.collapsed) :is(.ov:not(#lg)
     <button class="btn" id="shcB" type="button" style="display:none" onclick="toggleNavDrawer(false);shcOpen()">⚡ أمر مد وفك بريك</button>
     <button class="btn" id="chatB" type="button" style="display:none" onclick="openChat()">💬 شات <span id="chatBadge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;margin-inline-start:6px"></span></button>
     <button class="btn" id="riderDetailsB" type="button" aria-expanded="false">📋 تفاصيل الطيارين</button>
+    <button class="btn" id="idleB" type="button" aria-expanded="false">🛌 طيارين بدون شغل</button>
     <button class="btn" id="riderMapB" type="button" aria-expanded="false" aria-controls="riderMapPanel" style="display:none">🗺️ خريطة المناديب</button>
     <button class="btn" id="liveB" type="button" style="display:none" aria-controls="livePanel" aria-expanded="false">🔴 Live</button>
     <button class="btn" id="mikeNavB" type="button" style="display:none" onclick="toggleMike()">🤖 TEAM MH</button>
@@ -1721,6 +1723,12 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
  <section class="section-screen-wrap">
   <div class="section-screen-heading"><h2 id="performanceReportsTitle">📊 تقارير أداء</h2><button class="btn" type="button" aria-label="إغلاق تقارير الأداء" onclick="closePerformanceReports()">✕ إغلاق</button></div>
   <div class="charts" id="performanceReportsContent"></div>
+ </section>
+</div>
+<div class="ov section-screen" id="idlePanel" style="display:none" role="dialog" aria-modal="true" aria-labelledby="idleTitle" aria-hidden="true" onclick="if(event.target===this)closeIdlePage()">
+ <section class="section-screen-wrap">
+  <div class="section-screen-heading"><h2 id="idleTitle">🛌 طيارين بدون شغل</h2><button class="btn" type="button" aria-label="إغلاق طيارين بدون شغل" onclick="closeIdlePage()">✕ إغلاق</button></div>
+  <div id="idleContent"></div>
  </section>
 </div>
 <div class="ov section-screen" id="riderDetailsPanel" style="display:none" role="dialog" aria-modal="true" aria-labelledby="riderDetailsTitle" aria-hidden="true" onclick="if(event.target===this)closeRiderDetails()">
@@ -3629,16 +3637,16 @@ function extras2(T,commit,oph,list,selectedPeriodDays){
 let IDLE=[],IDLE_PAGE=0;const IDLE_PAGE_SIZE=25;
 function idleRiders(){
   if(!ROWS.length)return;
-  const managers=filterValues('fm'),zones=filterValues('fz'),supervisors=filterValues('fs'),vehicles=filterValues('fv'),batches=filterValues('fb'),groups=filterValues('mainZoneGroup'),q=$('q').value.trim().toLowerCase(),
+  const managers=filterValues('fm'),zones=filterValues('fz'),supervisors=filterValues('fs'),vehicles=filterValues('fv'),batches=filterValues('fb'),groups=filterValues('mainZoneGroup'),q=$('q').value.trim().toLowerCase(),contractFilters=filterValues('fc'),walletFilters=filterValues('fw'),
         th=Math.max(1,+$('idD').value||10),mx=ROWS.reduce((a,r)=>r.t>a?r.t:a,0),g={};
   for(const r of ROWS){
     if((groups.length&&!groups.some(group=>tgGroupHasZone(group,r.z)))||(managers.length&&!managers.some(manager=>nameMatchKey(r.m)===nameMatchKey(manager)))||(zones.length&&!zones.includes(r.z))||(supervisors.length&&!supervisors.some(supervisor=>nameMatchKey(r.s)===nameMatchKey(supervisor)))||(vehicles.length&&!vehicles.includes(r.v))||(batches.length&&!batches.includes(String(r.bt)))||(q&&!r.n.toLowerCase().includes(q)&&!r.id.toLowerCase().includes(q)))continue;
-    const x=g[r.id]||(g[r.id]={id:r.id,n:r.n,z:r.z,s:r.s,first:r.t,work:0});
-    if(r.t<x.first)x.first=r.t;if(r.t>=(x.last||0)){x.last=r.t;x.n=r.n||x.n;x.z=r.z;x.s=r.s}
+    const x=g[r.id]||(g[r.id]={id:r.id,n:r.n,z:r.z,s:r.s,first:r.t,work:0,e:r.e,w:r.w});
+    if(r.t<x.first)x.first=r.t;if(r.t>=(x.last||0)){x.last=r.t;x.n=r.n||x.n;x.z=r.z;x.s=r.s;x.e=r.e;x.w=r.w}
     if((r.o>0||r.a>0)&&r.t>x.work)x.work=r.t;
   }
   const inA=new Set(AGG.map(x=>x.id));
-  const L=Object.values(g).map(x=>({...x,idle:Math.floor((mx-(x.work||x.first))/DAY)+(x.work?0:1)})).filter(x=>x.idle>=th).sort((a,b)=>b.idle-a.idle);
+  const L=Object.values(g).map(x=>({...x,idle:Math.floor((mx-(x.work||x.first))/DAY)+(x.work?0:1)})).filter(x=>x.idle>=th).filter(x=>{const left=x.e?Math.ceil((x.e-Date.now())/DAY):null;return(!contractFilters.length||contractFilters.some(v=>left!==null&&(v==='exp'?left<0:left>=0&&left<=+v)))&&(!walletFilters.length||walletFilters.some(v=>v==='neg'?x.w<0:v==='zero'?x.w===0:x.w>0))}).sort((a,b)=>b.idle-a.idle);
   IDLE=L;IDLE_PAGE=0;renderIdleRiders();
 }
 function renderIdleRiders(){
@@ -7712,6 +7720,7 @@ function perfReportCards(){const out=[];PERFORMANCE_REPORT_IDS.forEach(id=>{cons
 perfReportCards().forEach(c=>c.classList.add('perf-card-hidden'));/* 3 Dec: these 7 report cards live only in the تقارير أداء page now (hidden on the main dashboard, nothing deleted) */
 function openPerformanceReports(){
  const host=$('performanceReportsContent');if(!host)return;
+ if($('idlePanel')&&$('idlePanel').style.display==='flex')closeIdlePage();
  if(!PERF_REPORT_HOMES.length){const fp=$('filterPanel');const list=(fp?[fp]:[]).concat(perfReportCards());list.forEach(c=>{const m=document.createComment('perf-home');c.parentNode.insertBefore(m,c);PERF_REPORT_HOMES.push([c,m]);c.classList.remove('perf-card-hidden');host.appendChild(c)})}
  openSectionScreen('performanceReportsPanel','reportsB');
  try{const cfg=DEFERRED_CHARTS.get('ch5');if(cfg){DEFERRED_CHARTS.delete('ch5');draw('ch5',cfg,true)}}catch(e){}
@@ -7724,6 +7733,21 @@ function closePerformanceReports(){
 }
 function togglePerformanceReports(){toggleNavDrawer(false);if($('performanceReportsPanel').style.display==='flex')closePerformanceReports();else openPerformanceReports()}
 $('reportsB').addEventListener('click',togglePerformanceReports);
+/* 3 Dec: "طيارين بدون شغل" is its own menu page with the shared filters (moved out of the dashboard) */
+const idleCardNode=$('idL'),idleCardEl=idleCardNode&&idleCardNode.closest('.card');if(idleCardEl&&$('idleContent'))$('idleContent').appendChild(idleCardEl);
+let IDLE_FILTER_HOME=null;
+function openIdlePage(){
+ if($('performanceReportsPanel').style.display==='flex')closePerformanceReports();
+ const host=$('idleContent'),fp=$('filterPanel');
+ if(!IDLE_FILTER_HOME&&fp&&host){const m=document.createComment('idle-home');fp.parentNode.insertBefore(m,fp);IDLE_FILTER_HOME=[fp,m];fp.classList.remove('perf-card-hidden');host.insertBefore(fp,host.firstChild)}
+ openSectionScreen('idlePanel','idleB');try{idleRiders()}catch(e){}
+}
+function closeIdlePage(){
+ if(IDLE_FILTER_HOME){const[c,m]=IDLE_FILTER_HOME;if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}IDLE_FILTER_HOME=null}
+ closeSectionScreen('idlePanel','idleB');
+}
+function toggleIdlePage(){toggleNavDrawer(false);if($('idlePanel').style.display==='flex')closeIdlePage();else openIdlePage()}
+$('idleB').addEventListener('click',toggleIdlePage);
 function toggleRiderDetails(){toggleNavDrawer(false);if($('riderDetailsPanel').style.display==='flex')closeRiderDetails();else openSectionScreen('riderDetailsPanel','riderDetailsB')}
 function closeRiderDetails(){closeSectionScreen('riderDetailsPanel','riderDetailsB')}
 const RIDER_MAP_API_URL='https://riders-map-relay.michealuonanayad.workers.dev/api/riders';
