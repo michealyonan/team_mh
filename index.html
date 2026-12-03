@@ -3869,16 +3869,17 @@ function cairoDayStart(now=Date.now()){
   const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(now),g=t=>+(p.find(x=>x.type===t)||{value:0}).value;
   return now-((g('hour')*60+g('minute'))*60+g('second'))*1000-(now%1000);
 }
-let SUP_GEO=null,SUP_GEO_NAMES={};
+let SUP_GEO=null,SUP_GEO_ANY=new Map(),SUP_GEO_NAMES={};
 try{SUP_GEO_NAMES=JSON.parse(localStorage.getItem('supGeoNames')||'{}')||{}}catch(e){SUP_GEO_NAMES={}}
 function supGeoKey(lat,lon){return (+lat).toFixed(3)+','+(+lon).toFixed(3)}
 function supGeoAgo(ts){const m=Math.max(0,Math.round((Date.now()-ts)/60000));if(m<1)return 'دلوقتي';if(m<60)return 'من '+NF(m)+' د';const h=Math.round(m/60);if(h<24)return 'من '+NF(h)+' س';return 'من '+NF(Math.round(h/24))+' يوم'}
-function loginAuditGeoFor(person){if(!SUP_GEO)return null;for(const u of person.usernames){const g=SUP_GEO.get(String(u).trim().toLowerCase());if(g)return g}return null}
+function loginAuditGeoFor(person){if(!SUP_GEO)return null;for(const u of person.usernames){const g=SUP_GEO.get(String(u).trim().toLowerCase());if(g)return g}/* 3 Dec: no location TODAY - fall back to the last one we have, marked so the cell can say how old it is */for(const u of person.usernames){const g=SUP_GEO_ANY.get(String(u).trim().toLowerCase());if(g)return Object.assign({},g,{_stale:true})}return null}
 function loginAuditLocCell(person){
   const g=loginAuditGeoFor(person);
-  if(!g)return '<td class="login-audit-loc" title="'+(SUP_GEO?'مفيش موقع متسجل':'جارٍ تحميل المواقع')+'">'+(SUP_GEO?'—':'…')+'</td>';
+  if(!g)return '<td class="login-audit-loc" title="'+(SUP_GEO?'مفيش موقع متسجل خالص — المشرف لسه مفتحش الداشبورد من موبايله أو مش مسموح له بالموقع':'جارٍ تحميل المواقع')+'">'+(SUP_GEO?'—':'…')+'</td>';
   const key=supGeoKey(g.lat,g.lon),nm=SUP_GEO_NAMES[key];
-  return '<td class="login-audit-loc" data-geo="'+key+'" data-lat="'+(+g.lat)+'" data-lon="'+(+g.lon)+'"><span class="lal-name">'+esc(nm||'…')+'</span><br><small class="sub">'+esc(supGeoAgo(+g.ts))+'</small></td>';
+  const stale=!!g._stale;
+  return '<td class="login-audit-loc" data-geo="'+key+'" data-lat="'+(+g.lat)+'" data-lon="'+(+g.lon)+'"'+(stale?' title="آخر موقع متسجل (مش النهاردة)"':'')+'><span class="lal-name">'+esc(nm||'…')+'</span><br><small class="sub"'+(stale?' style="opacity:.75"':'')+'>'+esc(supGeoAgo(+g.ts))+'</small></td>';
 }
 async function loginAuditGeoFetchName(lat,lon){
   const key=supGeoKey(lat,lon);if(SUP_GEO_NAMES[key])return SUP_GEO_NAMES[key];
@@ -3889,8 +3890,10 @@ async function loginAuditGeoFetchName(lat,lon){
 }
 async function loadLoginAuditGeo(){
   try{
-    const d=await api('/api/geo');SUP_GEO=new Map;
-    for(const g of d.items||[]){const k=String(g.u||'').trim().toLowerCase();if(k&&Number.isFinite(+g.lat)&&Number.isFinite(+g.lon)&&+g.ts>=cairoDayStart()&&!SUP_GEO.has(k))SUP_GEO.set(k,g)}
+    const d=await api('/api/geo');SUP_GEO=new Map;SUP_GEO_ANY=new Map;
+    for(const g of d.items||[]){const k=String(g.u||'').trim().toLowerCase();if(!k||!Number.isFinite(+g.lat)||!Number.isFinite(+g.lon))continue;
+      if(!SUP_GEO_ANY.has(k))SUP_GEO_ANY.set(k,g);
+      if(+g.ts>=cairoDayStart()&&!SUP_GEO.has(k))SUP_GEO.set(k,g)}
   }catch(e){SUP_GEO=new Map}
   renderLoginAuditRows();
   const cells=[...document.querySelectorAll('#loginAuditBody td[data-geo]')],todo=new Map;
@@ -4053,7 +4056,7 @@ async function toggleTabHidden(tab){if(tab==='live')return;
   try{await api('/api/ui/tabs',{method:'POST',body:{hidden:HIDDEN_TABS}})}catch(e){alert('تعذّر حفظ الإخفاء: '+authErr(e));await loadHiddenTabs();applyHiddenTabs()}
 }
 
-const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);supHideFilters();setTimeout(()=>{navAccSync();navAccPhoto()},600);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();if((x.r==='sup'||x.r==='manager')&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
+const REMEMBER_LOGIN_KEY='pd_remember_login',REMEMBER_LOGIN_MS=24*60*60*1000;async function enter(x,remember){if(x&&x.r==='gm')x={...x,r:'manager',gm:true,s:''};CUR=x;if(x&&x.r==='manager'&&!x.gm){try{try{sessionStorage.setItem('pd_token',x.token||'')}catch(e){}const d=await api('/api/auth/my-scope');const z=d.regions||[],sp=d.sups||[];CUR.sc=(z.length||sp.length)?{z:new Set(z),s:new Set(sp.map(nameMatchKey))}:null}catch(e){CUR.sc=null}}updateLiveRoleControls(x);supHideFilters();setTimeout(()=>{navAccSync();navAccPhoto()},600);const monitor=x.r==='monitor',legalOnly=x.r==='legal';document.querySelector('main').style.display=(monitor||legalOnly)?'none':'';$('navMenuToggle').style.display=monitor?'none':'';document.querySelectorAll('.nav-drawer-links>button').forEach(button=>button.style.display=(monitor||legalOnly)?'none':'');if(monitor){$('liveB').style.display='';$('liveClose').style.display='none';openLivePanel()}else if(!legalOnly)$('liveClose').style.display='';try{if(remember===true)localStorage.setItem(REMEMBER_LOGIN_KEY,JSON.stringify({t:x.token||'',expires:Date.now()+REMEMBER_LOGIN_MS}));else if(remember===false)localStorage.removeItem(REMEMBER_LOGIN_KEY);sessionStorage.setItem('pd_token',x.token||'')}catch(e){}idleReset();startNotifLoop(monitor||legalOnly);initAndroidBridge();mkSetup(x);if(!monitor&&!legalOnly){captureGeo();startGeoLoop();if((x.r==='sup'||x.r==='manager')&&(!x.has_email||!x.has_phone||x.has_photo===false))showContactGate()}logDashboardOpen(x);
   const canViewSupervisorCharts=['admin','manager'].includes(x.r);
   $('supervisorPerformanceCard').style.display=canViewSupervisorCharts?'':'none';
   $('supervisorHoursCard').style.display=canViewSupervisorCharts?'':'none';
@@ -7446,18 +7449,43 @@ $('themeLogin').onclick=()=>setTheme(document.documentElement.dataset.theme==='l
 $('themeToggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
 setTheme(INITIAL_THEME);
 
-function captureGeo(){
+/* 3 Dec (54634787): the supervisor location only used to be captured ONCE, inside enter() at login.
+   A supervisor who stays logged in for days (or whose GPS did not fix inside 12s, or who blocked the
+   prompt once) never posted again, so «مرات دخول المشرفين» showed — for him while the map had only the
+   few who had just logged in. Now: capture at login, then at most every 15 minutes while the dashboard is
+   open and whenever it regains focus/visibility, with a second try after 6s when the first fix fails. */
+let _geoLast=0,_geoLoop=false,_geoDenied=false;
+function geoWanted(){
  try{
-  if(!navigator.geolocation)return;
-  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='denied')return;captureGeoNow()}).catch(()=>captureGeoNow())}
+  if(!navigator.geolocation)return false;
+  if(typeof CUR==='undefined'||!CUR)return false;
+  if(CUR.r==='viewer'||CUR.r==='legal')return false;
+  if(document.body&&document.body.classList.contains('legal-mode'))return false;
+  return true;
+ }catch(e){return false}
+}
+function captureGeo(force){
+ try{
+  if(!geoWanted())return;
+  if(!force&&Date.now()-_geoLast<15*60*1000)return;
+  _geoLast=Date.now();
+  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='denied'){_geoDenied=true;return}captureGeoNow()}).catch(()=>captureGeoNow())}
   else captureGeoNow();
  }catch(e){}
 }
 function captureGeoNow(){
  try{
-  navigator.geolocation.getCurrentPosition(pos=>{
-   api('/api/geo',{method:'POST',body:{lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy}}).catch(()=>{});
-  },()=>{},{timeout:12000,maximumAge:300000});
+  const send=pos=>{try{api('/api/geo',{method:'POST',body:{lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy}}).catch(()=>{})}catch(e){}};
+  const retry=()=>{setTimeout(()=>{try{navigator.geolocation.getCurrentPosition(send,()=>{},{timeout:20000,maximumAge:600000})}catch(e){}},6000)};
+  navigator.geolocation.getCurrentPosition(send,retry,{timeout:20000,maximumAge:600000});
+ }catch(e){}
+}
+function startGeoLoop(){
+ try{
+  if(_geoLoop)return;_geoLoop=true;
+  setInterval(()=>{if(!document.hidden)captureGeo(false)},10*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)captureGeo(false)});
+  window.addEventListener('focus',()=>captureGeo(false));
  }catch(e){}
 }
 let _notifAC=null;
