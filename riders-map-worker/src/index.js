@@ -3209,6 +3209,35 @@ async function handleFetch(request, rawEnv, ctx) {
       }
     }
 
+    // Fixed price per vehicle type for the approximate pay column: any signed-in user reads it, only admin writes it.
+    if (url.pathname === '/api/ui/prices') {
+      try {
+        await ensureSchema(env);
+        const user = await getSessionUser(env, request);
+        if (!user) return json({ error: 'unauthorized' }, 401);
+        const readPrices = async () => {
+          const row = await env.DB.prepare("SELECT v FROM settings WHERE k='vehicle_prices'").first();
+          let p = {};
+          try { p = JSON.parse((row && row.v) || '{}') || {}; } catch (e) { p = {}; }
+          const num = x => { const n = Number(x); return Number.isFinite(n) && n >= 0 && n <= 100000 ? n : 0; };
+          return { bike: num(p.bike), machine: num(p.machine), walker: num(p.walker) };
+        };
+        if (request.method === 'GET') return json({ prices: await readPrices() });
+        if (request.method === 'POST') {
+          if (user.r !== 'admin') return json({ error: 'forbidden' }, 403);
+          const body = await request.json().catch(() => null) || {};
+          const b = body.prices || {};
+          const num = x => { const n = Number(x); return Number.isFinite(n) && n >= 0 && n <= 100000 ? Math.round(n * 100) / 100 : 0; };
+          const out = { bike: num(b.bike), machine: num(b.machine), walker: num(b.walker) };
+          await env.DB.prepare("INSERT INTO settings(k,v) VALUES('vehicle_prices',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(out)).run();
+          return json({ ok: true, prices: await readPrices() });
+        }
+        return json({ error: 'method_not_allowed' }, 405);
+      } catch (e) {
+        return serverErr(e);
+      }
+    }
+
     if (url.pathname === '/api/notifications/test-seed' && request.method === 'POST') {
       if (!env.SEED_TOKEN || !safeEqual(request.headers.get('Authorization') || '', 'Bearer ' + env.SEED_TOKEN)) return json({ error: 'unauthorized' }, 401);
       await ensureSchema(env);
