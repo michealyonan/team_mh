@@ -6984,7 +6984,8 @@ function queryRender(){
   const dupIdx=queryDupIndexes(data),dupMarks=queryDupMarks(supRows,dateIndex,dupIdx);
   const actStatsCard=$('queryActStatsCard');
   if(actStatsCard){
-    if(actOn){const statRows=QUERY_DUP_ONLY?supRows.filter(row=>dupMarks.has(row)):supRows;const yes=statRows.filter(row=>String(row[row.length-1]||'').startsWith('تم التفعيل')).length;$('queryActYes').textContent=NF(yes);$('queryActNo').textContent=NF(statRows.length-yes);actStatsCard.style.display=''}
+    const statAllowed=!!CUR&&(CUR.r==='admin'||CUR.r==='manager');
+    if(actOn&&statAllowed){const statRows=QUERY_DUP_ONLY?supRows.filter(row=>dupMarks.has(row)):supRows;const yes=statRows.filter(row=>String(row[row.length-1]||'').startsWith('تم التفعيل')).length;$('queryActYes').textContent=NF(yes);$('queryActNo').textContent=NF(statRows.length-yes);actStatsCard.style.display=''}
     else actStatsCard.style.display='none';
   }
   if(QUERY_DUP_ONLY)QUERY_FILTERED=QUERY_FILTERED.filter(row=>dupMarks.has(row));
