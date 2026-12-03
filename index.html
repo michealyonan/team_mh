@@ -9204,7 +9204,8 @@ window.lgDelete=lgDelete;
 <script>/* 2 Dec: the Windows app floating bottom-corner button (injected by the desktop app) shows for admin only (Micheal) */setInterval(function(){try{document.documentElement.classList.toggle("tmh-admin",!!(typeof CUR!=="undefined"&&CUR&&CUR.r==="admin"))}catch(e){}},500);</script>
 <script id="supOneHide">/* hide supervisor filter when <=1 supervisor; restore: delete this script */
 function supOneSweep(){try{['fs','fz','bookingSupervisor','bookingWaSup','hcSupervisor','deductionsSupervisor','liveSupervisor','riderMapSupervisor'].forEach(id=>{const s=document.getElementById(id);if(!s)return;const n=[...s.options].filter(o=>o.value!=='').length;const w=id==='riderMapSupervisor'||id==='bookingWaSup'?s:s.parentElement;if(id==='bookingWaSup')return;if(n===0&&s.options.length>1)return;w.classList.toggle('sup-one',n<=1)})}catch(e){}}
-setInterval(supOneSweep,1500);
+function mainFiltOff(){try{['fb','fc','fw'].forEach(id=>{const s=document.getElementById(id);if(s&&s.parentElement){s.parentElement.classList.add('sup-one');if(s.value){s.value='';s.dispatchEvent(new Event('change',{bubbles:true}))}}})}catch(e){}}/* restore: remove mainFiltOff */
+setInterval(supOneSweep,1500);setInterval(mainFiltOff,1500);
 </script>
 <style id="supOneCss">.sup-one{display:none!important}</style>
 </body>
