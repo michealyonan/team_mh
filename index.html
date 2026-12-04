@@ -2201,7 +2201,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
     <div class="pay-deduction-head"><h3 id="paySupDetTitle">👷 تفاصيل المشرف</h3><button class="btn" id="paySupDetClose" type="button">✕ إغلاق</button></div>
     <div class="row" style="margin:0 0 8px;gap:8px;flex-wrap:wrap"><span id="paySupDetZoneWrap" style="display:none"><label for="paySupDetZone" style="font-weight:700">🗺️ الزون</label> <select id="paySupDetZone" style="min-height:42px"></select></span><span id="paySupDetSupWrap" style="display:none"><label for="paySupDetSup" style="font-weight:700">👷 المشرف</label> <select id="paySupDetSup" style="min-height:42px"></select></span><span><label for="paySupDetVehicle" style="font-weight:700">🛵 نوع المعدة</label> <select id="paySupDetVehicle" style="min-height:42px"></select></span><span><label for="paySupDetWeek" style="font-weight:700">📅 الأسبوع</label> <select id="paySupDetWeek" style="min-height:42px"></select></span></div>
     <div class="sub" id="paySupDetMessage" role="status" aria-live="polite"></div>
-    <div class="pay-deduction-table"><table><thead><tr><th>المشرف</th><th>الزون</th><th>عدد المناديب</th><th>إجمالي الأوردرات</th><th>إجمالي الساعات</th></tr></thead><tbody id="paySupDetBody"></tbody></table></div>
+    <div class="pay-deduction-table"><table><thead><tr><th>المشرف</th><th>متوسط الساعات</th><th>عدد المناديب</th><th>إجمالي الأوردرات</th><th>إجمالي الساعات</th></tr></thead><tbody id="paySupDetBody"></tbody></table></div>
    </div>
   </div>
  <div class="ov section-screen" id="extPanel" style="display:none" role="dialog" aria-modal="true" aria-labelledby="extTitle" aria-hidden="true">
@@ -6793,12 +6793,14 @@ function supDetRender(){
     if(vv&&r.vehicle!==vv)continue;
     if(wv&&r.wkey!==wv)continue;
     const key=nameMatchKey(r.sup)||'(بدون)';
-    let g=groups.get(key);if(!g){g={name:r.sup||'(بدون مشرف)',zones:new Set,riders:new Set,orders:0,hours:0};groups.set(key,g)}
-    g.riders.add(r.id);if(r.zone)g.zones.add(r.zone);g.orders+=r.orders;g.hours+=r.hours;
+    let g=groups.get(key);if(!g){g={name:r.sup||'(بدون مشرف)',riders:new Set,orders:0,hours:0};groups.set(key,g)}
+    g.riders.add(r.id);g.orders+=r.orders;g.hours+=r.hours;
   }
   const list=[...groups.values()].sort((a,b)=>b.orders-a.orders),fmtH=v=>Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:1});
+  const monthCount={};for(const r of SUP_DET_DATA.rows){const p=r.wkey.split('|');if(p[0]&&p[1])monthCount[p[0]+'|'+p[1]]=(monthCount[p[0]+'|'+p[1]]||0)+1}
+  const dom=Object.entries(monthCount).sort((a,b)=>b[1]-a[1])[0],daysInMonth=dom?new Date(+dom[0].split('|')[0],+dom[0].split('|')[1],0).getDate():30;
   let tR=0,tO=0,tH=0;
-  $('paySupDetBody').innerHTML=list.map(g=>{const riders=g.riders.size;tR+=riders;tO+=g.orders;tH+=g.hours;return '<tr><td data-label="المشرف">'+esc(g.name)+'</td><td data-label="الزون">'+esc([...g.zones].join('، '))+'</td><td data-label="عدد المناديب">'+NF(riders)+'</td><td data-label="إجمالي الأوردرات">'+NF(g.orders)+'</td><td data-label="إجمالي الساعات">'+fmtH(g.hours)+'</td></tr>'}).join('')+(list.length?'<tr style="font-weight:900;background:rgba(255,255,255,.06)"><td data-label="المشرف">الإجمالي</td><td data-label="الزون"></td><td data-label="عدد المناديب">'+NF(tR)+'</td><td data-label="إجمالي الأوردرات">'+NF(tO)+'</td><td data-label="إجمالي الساعات">'+fmtH(tH)+'</td></tr>':'');
+  $('paySupDetBody').innerHTML=list.map(g=>{const riders=g.riders.size;tR+=riders;tO+=g.orders;tH+=g.hours;return '<tr><td data-label="المشرف">'+esc(g.name)+'</td><td data-label="متوسط الساعات">'+fmtH(g.hours/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(riders)+'</td><td data-label="إجمالي الأوردرات">'+NF(g.orders)+'</td><td data-label="إجمالي الساعات">'+fmtH(g.hours)+'</td></tr>'}).join('')+(list.length?'<tr style="font-weight:900;background:rgba(255,255,255,.06)"><td data-label="المشرف">الإجمالي</td><td data-label="متوسط الساعات">'+fmtH(tH/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(tR)+'</td><td data-label="إجمالي الأوردرات">'+NF(tO)+'</td><td data-label="إجمالي الساعات">'+fmtH(tH)+'</td></tr>':'');
   $('paySupDetMessage').textContent=list.length?'تم تجميع '+NF(SUP_DET_DATA.rows.length)+' سجل قبض على '+NF(list.length)+' مشرف.':'لا توجد بيانات مطابقة للفلاتر.';
 }
 async function paySearch(){const id=payId($('payIdSearch').value);if(!id){$('payMessage').textContent='اكتب كود ID للبحث في بيانات القبض.';return}if(!/^\d+$/.test(id)){$('payMessage').textContent='كود ID يجب أن يحتوي على أرقام فقط.';return}await payLoadForId()}
