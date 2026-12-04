@@ -1784,6 +1784,18 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
 <div class="ov section-screen" id="performanceReportsPanel" style="display:none" role="dialog" aria-modal="true" aria-labelledby="performanceReportsTitle" aria-hidden="true" onclick="if(event.target===this)closePerformanceReports()">
  <section class="section-screen-wrap">
   <div class="section-screen-heading"><h2 id="performanceReportsTitle">📊 تقارير أداء المناديب</h2><button class="btn" type="button" aria-label="إغلاق تقارير الأداء" onclick="closePerformanceReports()">✕ إغلاق</button></div>
+  <div class="card" id="rpFiltersCard" style="margin:0 0 12px">
+   <div class="fm" id="rpFilters" style="margin:0">
+    <div id="rpPeriodControls"><div class="chips" id="rpChips"></div><div class="tf-date-row"><input type="date" id="rp_d1" aria-label="من تاريخ"><span class="sub">إلى</span><input type="date" id="rp_d2" aria-label="إلى تاريخ"></div></div>
+    <select id="rp_z" aria-label="المناطق"></select><select id="rp_s" aria-label="المشرفين"></select><select id="rp_v" aria-label="المركبات"></select><select id="rp_bt" aria-label="البانشات"></select>
+    <input id="rp_rank" type="number" min="1" step="1" placeholder="🏅 رقم الترتيب">
+    <input id="rp_q" placeholder="🔎 بحث بالاسم أو الكود">
+    <select id="rp_r"><option value="">التقييم: الكل</option><option>ممتاز</option><option>جيد</option><option>متوسط</option><option>ضعيف</option></select>
+    <select id="rp_w"><option value="">المحفظة: الكل</option><option value="neg">سالبة</option><option value="zero">صفر</option><option value="pos">موجبة</option></select>
+    <select id="rp_l"><option value="">العقد: الكل</option><option value="exp">منتهي</option><option value="7">ينتهي خلال 7 أيام</option><option value="30">ينتهي خلال 30 يوم</option><option value="ok">أكثر من 30 يوم</option></select>
+    <button class="btn" id="rp_x" type="button">✕ مسح فلاتر التقرير</button>
+   </div>
+  </div>
   <div class="charts" id="performanceReportsContent"></div>
  </section>
 </div>
@@ -2356,7 +2368,7 @@ const URLS=[`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&g
  `https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('الاداء')}`,
  `https://docs.google.com/spreadsheets/d/${SID}/export?format=csv&gid=0`];
 const $=id=>document.getElementById(id);
-const MULTI_FILTER_IDS=['mainZoneGroup','fm','fz','fs','fv','fb','fc','fw','tf_z','tf_s','tf_v','tf_bt','tf_c','tf_r','tf_w','tf_l','liveGovernorate','liveZone','liveSupervisor','liveState','liveStartingPoint','bookingDate','bookingSupervisor','bookingZone','bookingStartingPoint','bookingStatus','bookingRiderState','hcCity','hcStatus','hcBatch','hcSupervisor','deductionsReason','deductionsReply','deductionsZone','deductionsManager','deductionsSupervisor','queryOffice','supervisorTargetStatus','payValue0','payValue1','payValue2','payValue3','paySupDetZone','paySupDetSup','paySupDetVehicle','paySupDetWeek'];
+const MULTI_FILTER_IDS=['mainZoneGroup','fm','fz','fs','fv','fb','fc','fw','tf_z','tf_s','tf_v','tf_bt','tf_c','tf_r','tf_w','tf_l','liveGovernorate','liveZone','liveSupervisor','liveState','liveStartingPoint','bookingDate','bookingSupervisor','bookingZone','bookingStartingPoint','bookingStatus','bookingRiderState','hcCity','hcStatus','hcBatch','hcSupervisor','deductionsReason','deductionsReply','deductionsZone','deductionsManager','deductionsSupervisor','queryOffice','supervisorTargetStatus','payValue0','payValue1','payValue2','payValue3','paySupDetZone','paySupDetSup','paySupDetVehicle','paySupDetWeek','rp_z','rp_s','rp_v','rp_bt'];
 const MULTI_FILTER_VALUES=new Map,MULTI_FILTER_DRAFTS=new Map,MULTI_FILTER_WIDGETS=new Map;
 function filterValues(id){return [...(MULTI_FILTER_VALUES.get(id)||[])];}
 function filterMatches(id,value){const values=filterValues(id);return !values.length||values.includes(String(value??''));}
@@ -2464,6 +2476,21 @@ function initializeMultiFilters(){
     multiFilterRefresh(id);
   }
 }
+/* ---- 4 Dec (Micheal): full filter bar for تقارير أداء المناديب, independent state from the dashboard ---- */
+function rpFill(){const set=(id,vals,all)=>{const el=$(id);if(!el)return;el.innerHTML='<option value="">'+esc(all)+'</option>'+vals.map(v=>'<option>'+esc(v)+'</option>').join('')};
+ try{set('rp_z',uniq('z',ROWS),'كل المناطق');set('rp_s',uniqName('s',ROWS),'كل المشرفين');set('rp_v',uniq('v',ROWS),'كل المركبات');set('rp_bt',uniq('bt',ROWS).sort((a,b)=>a-b),'كل البانشات')}catch(e){}}
+const RP_PRESETS=[['yest','آخر تحديث'],['7','آخر 7 أيام'],['30','آخر 30 يوم'],['month','هذا الشهر'],['last','الشهر الماضي'],['all','كل الفترة']];
+function rpDates(p){const mx=ROWS.reduce((x,r)=>r.t>x?r.t:x,0),mn=ROWS.reduce((x,r)=>!x||r.t<x?r.t:x,0),M=new Date(mx);let a=mn,b=mx;
+ if(p==='yest')a=b;else if(p==='7')a=mx-6*DAY;else if(p==='30')a=mx-29*DAY;
+ else if(p==='month')a=new Date(M.getFullYear(),M.getMonth(),1).getTime();
+ else if(p==='last'){a=new Date(M.getFullYear(),M.getMonth()-1,1).getTime();b=new Date(M.getFullYear(),M.getMonth(),0).getTime()}
+ $('rp_d1').value=ds(Math.max(a,mn));$('rp_d2').value=ds(b);
+ document.querySelectorAll('#rpChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===p));requestDashboardApply()}
+RP_PRESETS.forEach(([p,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.p=p;b.textContent=t;b.onclick=()=>rpDates(p);const host=$('rpChips');if(host)host.appendChild(b)});
+['rp_z','rp_s','rp_v','rp_bt','rp_r','rp_w','rp_l'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>requestDashboardApply())});
+['rp_rank','rp_q'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>requestDashboardApply())});
+['rp_d1','rp_d2'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>requestDashboardApply())});
+if($('rp_x'))$('rp_x').onclick=()=>{['rp_z','rp_s','rp_v','rp_bt','rp_r','rp_w','rp_l'].forEach(id=>setFilterValues(id,[],false));$('rp_rank').value='';$('rp_q').value='';$('rp_d1').value='';$('rp_d2').value='';document.querySelectorAll('#rpChips .chip').forEach(c=>c.classList.remove('on'));requestDashboardApply()};
 initializeMultiFilters();
 document.addEventListener('click',event=>{
   for(const[id,widget]of MULTI_FILTER_WIDGETS)if(!widget.contains(event.target)&&!widget.querySelector('.multi-filter-menu').hidden)multiFilterClose(id);
@@ -3189,7 +3216,9 @@ function requestDashboardApply(){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{DASHBOARD_APPLY_QUEUED=false;try{apply()}finally{$('kpis').removeAttribute('aria-busy')}}));
 }
 function apply(){
-  const a=new Date($('d1').value).setHours(0,0,0,0),b=new Date($('d2').value).setHours(0,0,0,0);
+  const RP_ON=!!$('performanceReportsPanel')&&$('performanceReportsPanel').style.display==='flex';
+  const dFrom=(RP_ON&&$('rp_d1').value)?$('rp_d1').value:$('d1').value,dTo=(RP_ON&&$('rp_d2').value)?$('rp_d2').value:$('d2').value;
+  const a=new Date(dFrom).setHours(0,0,0,0),b=new Date(dTo).setHours(0,0,0,0);
   const selectedPeriodDays=calendarDaysInclusive(a,b);
   const officeTotals=new Map;
   for(const r of ALL){
@@ -3214,7 +3243,9 @@ function apply(){
     who.appendChild(badge);
   };
   updateOwnRank();
-  const managers=filterValues('fm'),zones=filterValues('fz'),supervisors=filterValues('fs'),vehicles=filterValues('fv'),batches=filterValues('fb'),q=$('q').value.trim().toLowerCase(),groups=filterValues('mainZoneGroup');
+  const managers=filterValues('fm'),groups=filterValues('mainZoneGroup');
+  const zones=RP_ON?filterValues('rp_z'):filterValues('fz'),supervisors=RP_ON?filterValues('rp_s'):filterValues('fs'),vehicles=RP_ON?filterValues('rp_v'):filterValues('fv'),batches=RP_ON?filterValues('rp_bt'):filterValues('fb');
+  const q=((RP_ON?$('rp_q').value:$('q').value)||'').trim().toLowerCase();
   const ok=r=>(!groups.length||groups.some(group=>tgGroupHasZone(group,r.z)))&&(!managers.length||managers.some(manager=>nameMatchKey(r.m)===nameMatchKey(manager)))&&(!zones.length||zones.includes(r.z))&&(!supervisors.length||supervisors.some(supervisor=>nameMatchKey(r.s)===nameMatchKey(supervisor)))&&(!vehicles.length||vehicles.includes(r.v))&&(!batches.length||batches.includes(String(r.bt)))&&(!q||String(r.n||'').toLowerCase().includes(q)||String(r.id||'').toLowerCase().includes(q));
   const len=b-a+DAY,P={o:0,a:0,p:0},fr=[];
   for(const r of ROWS){if(ok(r)){if(r.t>=a&&r.t<=b)fr.push(r);else if(r.t>=a-len&&r.t<a){P.o+=r.o;P.a+=r.a;P.p+=r.p}}}
@@ -3227,6 +3258,11 @@ function apply(){
   const now=Date.now();let list=Object.values(rd).map(x=>({...x,c:x.p?x.a/x.p*100:0,oph:x.a?x.o/x.a:0,avg:x.wd?x.a/x.wd:0,left:x.e?Math.ceil((x.e-now)/DAY):null}));
   const contractFilters=filterValues('fc'),walletFilters=filterValues('fw');
   list=list.filter(x=>(!contractFilters.length||contractFilters.some(value=>x.left!==null&&(value==='exp'?x.left<0:x.left>=0&&x.left<=+value)))&&(!walletFilters.length||walletFilters.some(value=>value==='neg'?x.w<0:value==='zero'?x.w===0:x.w>0)));
+  if(RP_ON){const rr=filterValues('rp_r'),rw=filterValues('rp_w'),rl=filterValues('rp_l');
+    if(rr.length)list=list.filter(x=>rr.includes(rate(x)[0]));
+    if(rw.length)list=list.filter(x=>rw.some(v=>v==='neg'?x.w<0:v==='zero'?x.w===0:x.w>0));
+    if(rl.length)list=list.filter(x=>x.left!==null&&rl.some(v=>v==='exp'?x.left<0:v==='ok'?x.left>30:x.left>=0&&x.left<=+v));
+    const rk=+($('rp_rank').value||0);if(rk>0){const sorted=[...list].sort((x,y)=>y.o-x.o);list=sorted[rk-1]?[sorted[rk-1]]:[]}}
   AGG=list;page=0;
   const ids=new Set(list.map(x=>x.id)),commit=T.p?T.a/T.p*100:0,oph=T.a?T.o/T.a:0,neg=list.filter(x=>x.w<0).length,exs=list.filter(x=>x.left!==null&&x.left<=7).length;
   $('cnt').textContent=NF(fr.length)+' سجل';
@@ -8234,14 +8270,17 @@ perfReportCards().forEach(c=>c.classList.add('perf-card-hidden'));/* 3 Dec: thes
 function openPerformanceReports(){
  const host=$('performanceReportsContent');if(!host)return;
  if($('idlePanel')&&$('idlePanel').style.display==='flex')closeIdlePage();
- if(!PERF_REPORT_HOMES.length){const fp=$('filterPanel');const list=(fp?[fp]:[]).concat(perfReportCards());list.forEach(c=>{const m=document.createComment('perf-home');c.parentNode.insertBefore(m,c);PERF_REPORT_HOMES.push([c,m]);c.classList.remove('perf-card-hidden');host.appendChild(c)})}
+ if(!PERF_REPORT_HOMES.length){const list=perfReportCards();list.forEach(c=>{const m=document.createComment('perf-home');c.parentNode.insertBefore(m,c);PERF_REPORT_HOMES.push([c,m]);c.classList.remove('perf-card-hidden');host.appendChild(c)})}
  openSectionScreen('performanceReportsPanel','reportsB');
+ try{rpFill();if(!$('rp_d1').value){$('rp_d1').value=$('d1').value;$('rp_d2').value=$('d2').value}requestDashboardApply()}catch(e){}
+
  try{for(const id of ['ch1','ch2','ch10','ch5']){const cfg=DEFERRED_CHARTS.get(id);if(cfg){DEFERRED_CHARTS.delete(id);draw(id,cfg,true)}}}catch(e){}
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
 function closePerformanceReports(){
  PERF_REPORT_HOMES.forEach(([c,m])=>{if(m.parentNode){m.parentNode.insertBefore(c,m);m.remove()}if(c.id!=='filterPanel')c.classList.add('perf-card-hidden')});PERF_REPORT_HOMES=[];
  closeSectionScreen('performanceReportsPanel','reportsB');
+ try{requestDashboardApply()}catch(e){}
  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
 function togglePerformanceReports(){toggleNavDrawer(false);if($('performanceReportsPanel').style.display==='flex')closePerformanceReports();else openPerformanceReports()}
