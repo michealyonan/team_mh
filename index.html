@@ -1803,7 +1803,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
  <div id="msg"></div>
  <div class="card" id="periodControls">
   <div class="chips" id="chips"></div>
-  <div class="row" style="margin-top:8px"><input type="date" id="d1"><span class="sub">إلى</span><input type="date" id="d2"><span class="sub" id="cnt" style="margin-inline-start:auto"></span></div>
+  <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:end"><input type="date" id="d1"><span class="sub">إلى</span><input type="date" id="d2"><div style="flex:1 1 160px;min-width:140px"><label for="fv" style="font-size:12px">🛵 المركبة</label><select id="fv" style="width:100%"></select></div><div style="flex:1.4 1 190px;min-width:160px"><label for="q" style="font-size:12px">🔎 بحث (اسم/كود)</label><input id="q" placeholder="ابحث…" style="width:100%"></div><span class="sub" id="cnt" style="margin-inline-start:auto"></span></div>
  </div>
  <div class="kpis" id="kpis"></div>
  <div class="card" id="filterPanel">
@@ -1817,11 +1817,9 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
    <div><label>👔 المدير</label><select id="fm"></select></div>
    <div><label>📍 المنطقة</label><select id="fz"></select></div>
    <div><label>👷 المشرف</label><select id="fs"></select></div>
-   <div><label>🛵 المركبة</label><select id="fv"></select></div>
    <div><label>🏷 الباتش</label><select id="fb"></select></div>
    <div><label>📅 انتهاء العقد</label><select id="fc"><option value="">الكل</option><option value="exp">منتهي</option><option value="7">خلال 7 أيام</option><option value="14">خلال 14 يوم</option><option value="30">خلال 30 يوم</option><option value="60">خلال 60 يوم</option></select></div>
    <div><label>💳 المحفظة</label><select id="fw"><option value="">الكل</option><option value="neg">مديونية (&lt;0)</option><option value="zero">صفر</option><option value="pos">موجب</option></select></div>
-   <div><label>🔎 بحث (اسم/كود)</label><input id="q" placeholder="ابحث…"></div>
   </div>
  </div>
  <div class="charts">
