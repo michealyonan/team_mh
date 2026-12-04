@@ -2199,7 +2199,7 @@ header{box-shadow:0 8px 24px rgba(2,8,23,.5)}
     <div class="pay-deduction-head"><h3 id="paySupDetTitle">👷 تفاصيل المشرف</h3><button class="btn" id="paySupDetClose" type="button">✕ إغلاق</button></div>
     <div class="filters" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:0 0 8px"><div id="paySupDetZoneWrap" style="display:none"><label for="paySupDetZone">🗺️ الزون</label><select id="paySupDetZone" aria-label="الزون"></select></div><div id="paySupDetSupWrap" style="display:none"><label for="paySupDetSup">👷 المشرف</label><select id="paySupDetSup" aria-label="المشرف"></select></div><div><label for="paySupDetVehicle">🛵 نوع المعدة</label><select id="paySupDetVehicle" aria-label="نوع المعدة"></select></div><div><label for="paySupDetWeek">📅 الأسبوع</label><select id="paySupDetWeek" aria-label="الأسبوع"></select></div></div>
     <div class="sub" id="paySupDetMessage" role="status" aria-live="polite"></div>
-    <div class="pay-deduction-table"><table><thead><tr><th>المشرف</th><th>متوسط الساعات</th><th>عدد المناديب</th><th>إجمالي الأوردرات</th><th>إجمالي الساعات</th></tr></thead><tbody id="paySupDetBody"></tbody></table></div>
+    <div class="pay-deduction-table"><table><thead><tr><th>المشرف</th><th>متوسط الساعات</th><th>عدد المناديب</th><th>إجمالي الأوردرات</th><th>إجمالي الساعات</th><th>إجمالي الاستقطاعات</th></tr></thead><tbody id="paySupDetBody"></tbody></table></div>
    </div>
   </div>
  <div class="ov section-screen" id="extPanel" style="display:none" role="dialog" aria-modal="true" aria-labelledby="extTitle" aria-hidden="true">
@@ -6763,10 +6763,10 @@ async function payShowSupDet(){
   try{
     const [csvText,{supById,zoneById}]=await Promise.all([supDedFetchCsv(),supDetFetchRiderMeta()]);
     const data=payParseCsv(csvText),keys=data.headers.map(payHeaderKey);
-    const idI=keys.findIndex(k=>/^(riderid|id|كودالطيار|كودالمندوب|كودالسائق)$/.test(k)),vehicleI=keys.findIndex(k=>/^(vehicle|المركبة|المركبه|مركبة|مركبه)$/.test(k)),ordersI=keys.findIndex(k=>/^اجمال[ىي]الاودرات$/.test(k)),hoursI=keys.findIndex(k=>/^اجمال[ىي]الساعات$/.test(k));const weekI=keys.findIndex(k=>/^(week|الاسبوع|اسبوع)$/.test(k)),monthI=keys.findIndex(k=>/^(month|الشهر|شهر)$/.test(k)),yearI=keys.findIndex(k=>/^(year|السنه|سنه)$/.test(k));
+    const idI=keys.findIndex(k=>/^(riderid|id|كودالطيار|كودالمندوب|كودالسائق)$/.test(k)),vehicleI=keys.findIndex(k=>/^(vehicle|المركبة|المركبه|مركبة|مركبه)$/.test(k)),ordersI=keys.findIndex(k=>/^اجمال[ىي]الاودرات$/.test(k)),hoursI=keys.findIndex(k=>/^اجمال[ىي]الساعات$/.test(k)),dedI=keys.findIndex(k=>/^الاستقطاعات$/.test(k));const weekI=keys.findIndex(k=>/^(week|الاسبوع|اسبوع)$/.test(k)),monthI=keys.findIndex(k=>/^(month|الشهر|شهر)$/.test(k)),yearI=keys.findIndex(k=>/^(year|السنه|سنه)$/.test(k));
     if(idI<0||ordersI<0||hoursI<0)throw new Error('أعمدة تابة القبض غير متوقعة');
     const rows=[];
-    for(const row of data.rows){const id=payId(row[idI]);if(!id)continue;rows.push({id,vehicle:vehicleI<0?'':String(row[vehicleI]||'').trim(),orders:payMetricNumber(row[ordersI]),hours:payMetricNumber(row[hoursI]),sup:supById.get(id)||'',zone:zoneById.get(id)||'',week:weekI<0?'':String(row[weekI]||'').trim(),wnum:weekI<0?0:+(String(row[weekI]||'').replace(/[^0-9]/g,''))||0,wkey:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())+'|'+(weekI<0?'':String(row[weekI]||'').trim()),ym:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())})}
+    for(const row of data.rows){const id=payId(row[idI]);if(!id)continue;rows.push({id,ded:dedI<0?0:Math.abs(payMetricNumber(row[dedI])),vehicle:vehicleI<0?'':String(row[vehicleI]||'').trim(),orders:payMetricNumber(row[ordersI]),hours:payMetricNumber(row[hoursI]),sup:supById.get(id)||'',zone:zoneById.get(id)||'',week:weekI<0?'':String(row[weekI]||'').trim(),wnum:weekI<0?0:+(String(row[weekI]||'').replace(/[^0-9]/g,''))||0,wkey:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())+'|'+(weekI<0?'':String(row[weekI]||'').trim()),ym:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())})}
     SUP_DET_DATA={rows};
     const uniq=(k)=>[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
     const zvals=uniq('zone'),svals=uniq('sup'),vvals=uniq('vehicle');
@@ -6803,6 +6803,8 @@ function supDetRender(){
     }
     eff=[...acc.values()];
   }
+  const dedByRider=new Map;
+  for(const r of SUP_DET_DATA.rows){if(wv.size&&!wv.has(r.wkey))continue;if(r.ded)dedByRider.set(r.id,(dedByRider.get(r.id)||0)+Math.abs(r.ded))}
   const groups=new Map;
   for(const r of eff){
     if(supScope&&nameMatchKey(r.sup)!==supScope)continue;
@@ -6810,14 +6812,14 @@ function supDetRender(){
     if(sv.size&&!sv.has(r.sup))continue;
     if(vv.size&&!vv.has(r.vehicle))continue;
     const key=nameMatchKey(r.sup)||'(بدون)';
-    let g=groups.get(key);if(!g){g={name:r.sup||'(بدون مشرف)',riders:new Set,orders:0,hours:0};groups.set(key,g)}
-    g.riders.add(r.id);g.orders+=r.orders;g.hours+=r.hours;
+    let g=groups.get(key);if(!g){g={name:r.sup||'(بدون مشرف)',riders:new Set,orders:0,hours:0,ded:0};groups.set(key,g)}
+    g.riders.add(r.id);g.orders+=r.orders;g.hours+=r.hours;g.ded+=(dedByRider.get(r.id)||0);
   }
   const list=[...groups.values()].sort((a,b)=>b.orders-a.orders),fmtH=v=>Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:1});
   const monthCount={};for(const r of SUP_DET_DATA.rows){const p=r.wkey.split('|');if(p[0]&&p[1])monthCount[p[0]+'|'+p[1]]=(monthCount[p[0]+'|'+p[1]]||0)+1}
   const dom=Object.entries(monthCount).sort((a,b)=>b[1]-a[1])[0],daysInMonth=dom?new Date(+dom[0].split('|')[0],+dom[0].split('|')[1],0).getDate():30;
-  let tR=0,tO=0,tH=0;
-  $('paySupDetBody').innerHTML=list.map(g=>{const riders=g.riders.size;tR+=riders;tO+=g.orders;tH+=g.hours;return '<tr><td data-label="المشرف">'+esc(g.name)+'</td><td data-label="متوسط الساعات">'+fmtH(g.hours/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(riders)+'</td><td data-label="إجمالي الأوردرات">'+NF(g.orders)+'</td><td data-label="إجمالي الساعات">'+fmtH(g.hours)+'</td></tr>'}).join('')+(list.length?'<tr style="font-weight:900;background:rgba(255,255,255,.06)"><td data-label="المشرف">الإجمالي</td><td data-label="متوسط الساعات">'+fmtH(tH/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(tR)+'</td><td data-label="إجمالي الأوردرات">'+NF(tO)+'</td><td data-label="إجمالي الساعات">'+fmtH(tH)+'</td></tr>':'');
+  let tR=0,tO=0,tH=0,tD=0;
+  $('paySupDetBody').innerHTML=list.map(g=>{const riders=g.riders.size;tR+=riders;tO+=g.orders;tH+=g.hours;tD+=g.ded;return '<tr><td data-label="المشرف">'+esc(g.name)+'</td><td data-label="متوسط الساعات">'+fmtH(g.hours/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(riders)+'</td><td data-label="إجمالي الأوردرات">'+NF(g.orders)+'</td><td data-label="إجمالي الساعات">'+fmtH(g.hours)+'</td><td data-label="إجمالي الاستقطاعات">'+fmtH(g.ded)+'</td></tr>'}).join('')+(list.length?'<tr style="font-weight:900;background:rgba(255,255,255,.06)"><td data-label="المشرف">الإجمالي</td><td data-label="متوسط الساعات">'+fmtH(tH/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(tR)+'</td><td data-label="إجمالي الأوردرات">'+NF(tO)+'</td><td data-label="إجمالي الساعات">'+fmtH(tH)+'</td><td data-label="إجمالي الاستقطاعات">'+fmtH(tD)+'</td></tr>':'');
   $('paySupDetMessage').textContent=list.length?'':'لا توجد بيانات مطابقة للفلاتر.';
 }
 async function paySearch(){const id=payId($('payIdSearch').value);if(!id){$('payMessage').textContent='اكتب كود ID للبحث في بيانات القبض.';return}if(!/^\d+$/.test(id)){$('payMessage').textContent='كود ID يجب أن يحتوي على أرقام فقط.';return}await payLoadForId()}
