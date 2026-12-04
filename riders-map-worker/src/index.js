@@ -582,7 +582,7 @@ const cleanContact = {
 const SHEET_PROXY_ALLOWED = {
   '1_80LVAdt68HgKKvODqDZeIo29zVTxNb2fzJh6xmUfD8': new Set(['0', '1584356034']), // الاداء + التارجت - read-only, Micheal 26 Nov
   '1OLvK2_Wi7k8jTa9K1FdLkNjQwpMD5ntMsG_pC8woTlk': new Set(['524668708']),
-  '1qF6mEtqiDqejBupRYfK3zyODlRWYuNdBoDzrqB977O8': new Set(['1803561038']), // نتائج السحب: عمود AG الاستقطاعات - read-only, Micheal 21910622
+  '1qF6mEtqiDqejBupRYfK3zyODlRWYuNdBoDzrqB977O8': new Set(['1803561038', '1378991698']), // نتائج السحب + الهيدكاونت (ربط المندوب بالمشرف/الزون لتفاصيل المشرف) - read-only, Micheal 21910622
 };
 async function handleSheetProxy(request, env, json, url, ctx) {
   if (url.pathname !== '/api/sheet/csv' || request.method !== 'GET') return null;
