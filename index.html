@@ -6768,7 +6768,7 @@ async function payShowSupDet(){
     const idI=keys.findIndex(k=>/^(riderid|id|كودالطيار|كودالمندوب|كودالسائق)$/.test(k)),vehicleI=keys.findIndex(k=>/^(vehicle|المركبة|المركبه|مركبة|مركبه)$/.test(k)),ordersI=keys.findIndex(k=>/^اجمال[ىي]الاودرات$/.test(k)),hoursI=keys.findIndex(k=>/^اجمال[ىي]الساعات$/.test(k));const weekI=keys.findIndex(k=>/^(week|الاسبوع|اسبوع)$/.test(k)),monthI=keys.findIndex(k=>/^(month|الشهر|شهر)$/.test(k)),yearI=keys.findIndex(k=>/^(year|السنه|سنه)$/.test(k));
     if(idI<0||ordersI<0||hoursI<0)throw new Error('أعمدة تابة القبض غير متوقعة');
     const rows=[];
-    for(const row of data.rows){const id=payId(row[idI]);if(!id)continue;rows.push({id,vehicle:vehicleI<0?'':String(row[vehicleI]||'').trim(),orders:payMetricNumber(row[ordersI]),hours:payMetricNumber(row[hoursI]),sup:supById.get(id)||'',zone:zoneById.get(id)||'',week:weekI<0?'':String(row[weekI]||'').trim(),wkey:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())+'|'+(weekI<0?'':String(row[weekI]||'').trim())})}
+    for(const row of data.rows){const id=payId(row[idI]);if(!id)continue;rows.push({id,vehicle:vehicleI<0?'':String(row[vehicleI]||'').trim(),orders:payMetricNumber(row[ordersI]),hours:payMetricNumber(row[hoursI]),sup:supById.get(id)||'',zone:zoneById.get(id)||'',week:weekI<0?'':String(row[weekI]||'').trim(),wnum:weekI<0?0:+(String(row[weekI]||'').replace(/[^0-9]/g,''))||0,wkey:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())+'|'+(weekI<0?'':String(row[weekI]||'').trim()),ym:(yearI<0?'':String(row[yearI]||'').trim())+'|'+(monthI<0?'':String(row[monthI]||'').trim())})}
     SUP_DET_DATA={rows};
     const fill=(id,values)=>{const s=$(id);s.innerHTML='<option value="">الكل</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')};
     fill('paySupDetZone',[...new Set(rows.map(r=>r.zone).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')));
@@ -6785,13 +6785,24 @@ async function payShowSupDet(){
 }
 function supDetRender(){
   if(!SUP_DET_DATA)return;const isAdmin=!!(CUR&&CUR.r==='admin'),zv=isAdmin?$('paySupDetZone').value:'',sv=isAdmin?$('paySupDetSup').value:'',vv=$('paySupDetVehicle').value,wv=$('paySupDetWeek').value,supScope=CUR&&CUR.r==='sup'?nameMatchKey(CUR.s||''):'';
+  // أرقام التابة تراكمية (Micheal 4 Dec): قيمة الأسبوع = تراكمي الأسبوع - تراكمي اللي قبله، وكل الأسابيع = تراكمي آخر أسبوع لكل مندوب
+  const byRiderWeek=new Map;
+  for(const r of SUP_DET_DATA.rows)byRiderWeek.set(r.id+'|'+r.ym+'|'+r.wnum,r);
+  let eff;
+  if(!wv){
+    const latest=new Map;
+    for(const r of SUP_DET_DATA.rows){const cur=latest.get(r.id);if(!cur||r.wnum>cur.wnum)latest.set(r.id,r)}
+    eff=[...latest.values()];
+  }else{
+    eff=[];
+    for(const r of SUP_DET_DATA.rows){if(r.wkey!==wv)continue;const prev=byRiderWeek.get(r.id+'|'+r.ym+'|'+(r.wnum-1));eff.push(prev?{...r,orders:r.orders-prev.orders,hours:r.hours-prev.hours}:r)}
+  }
   const groups=new Map;
-  for(const r of SUP_DET_DATA.rows){
+  for(const r of eff){
     if(supScope&&nameMatchKey(r.sup)!==supScope)continue;
     if(zv&&r.zone!==zv)continue;
     if(sv&&r.sup!==sv)continue;
     if(vv&&r.vehicle!==vv)continue;
-    if(wv&&r.wkey!==wv)continue;
     const key=nameMatchKey(r.sup)||'(بدون)';
     let g=groups.get(key);if(!g){g={name:r.sup||'(بدون مشرف)',riders:new Set,orders:0,hours:0};groups.set(key,g)}
     g.riders.add(r.id);g.orders+=r.orders;g.hours+=r.hours;
@@ -6801,7 +6812,7 @@ function supDetRender(){
   const dom=Object.entries(monthCount).sort((a,b)=>b[1]-a[1])[0],daysInMonth=dom?new Date(+dom[0].split('|')[0],+dom[0].split('|')[1],0).getDate():30;
   let tR=0,tO=0,tH=0;
   $('paySupDetBody').innerHTML=list.map(g=>{const riders=g.riders.size;tR+=riders;tO+=g.orders;tH+=g.hours;return '<tr><td data-label="المشرف">'+esc(g.name)+'</td><td data-label="متوسط الساعات">'+fmtH(g.hours/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(riders)+'</td><td data-label="إجمالي الأوردرات">'+NF(g.orders)+'</td><td data-label="إجمالي الساعات">'+fmtH(g.hours)+'</td></tr>'}).join('')+(list.length?'<tr style="font-weight:900;background:rgba(255,255,255,.06)"><td data-label="المشرف">الإجمالي</td><td data-label="متوسط الساعات">'+fmtH(tH/daysInMonth)+'</td><td data-label="عدد المناديب">'+NF(tR)+'</td><td data-label="إجمالي الأوردرات">'+NF(tO)+'</td><td data-label="إجمالي الساعات">'+fmtH(tH)+'</td></tr>':'');
-  $('paySupDetMessage').textContent=list.length?'تم تجميع '+NF(SUP_DET_DATA.rows.length)+' سجل قبض على '+NF(list.length)+' مشرف.':'لا توجد بيانات مطابقة للفلاتر.';
+  $('paySupDetMessage').textContent=list.length?'':'لا توجد بيانات مطابقة للفلاتر.';
 }
 async function paySearch(){const id=payId($('payIdSearch').value);if(!id){$('payMessage').textContent='اكتب كود ID للبحث في بيانات القبض.';return}if(!/^\d+$/.test(id)){$('payMessage').textContent='كود ID يجب أن يحتوي على أرقام فقط.';return}await payLoadForId()}
 function payUpdatePageControls(){const pager=$('payPagination'),isPaged=PAY_DATA_MODE==='page';pager.style.display=isPaged?'flex':'none';$('payPrevPage').disabled=!isPaged||PAY_PAGE_OFFSET<=0||PAY_PAGE_BUSY;$('payNextPage').disabled=!isPaged||!PAY_PAGE_HAS_MORE||PAY_PAGE_BUSY;const page=Math.floor(PAY_PAGE_OFFSET/PAY_PAGE_SIZE)+1,total=PAY_TOTAL_COUNT?(' من '+Math.ceil(PAY_TOTAL_COUNT/PAY_PAGE_SIZE)):'';const count=PAY_DATA?PAY_DATA.rows.length:0;$('payPageStatus').textContent=isPaged?'صفحة '+page+total+' · '+count+' سجل · إجمالي كل البيانات':''}
