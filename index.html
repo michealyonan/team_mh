@@ -6077,11 +6077,17 @@ function bookingRender(){
   const start=BOOKING_PAGE*BOOKING_PAGE_SIZE,visible=BOOKING_VISIBLE.slice(start,start+BOOKING_PAGE_SIZE);
   const booked=BOOKING_ALL_VISIBLE.filter(row=>row.isBooked).length,totalShifts=BOOKING_VISIBLE.reduce((sum,row)=>sum+row.shifts.length,0);
   $('bookingCount').textContent=NF(BOOKING_VISIBLE.length)+' مندوب فريد · '+NF(totalShifts)+' شيفت';
-  $('bookingRosterTotal').textContent=NF(BOOKING_ALL_VISIBLE.length);
-  $('bookingRiderTotal').textContent=NF(booked);
-  $('bookingUnbookedTotal').textContent=NF(BOOKING_ALL_VISIBLE.length-booked);
+  /* 4 Dec (user): the four top numbers (total / booked / not booked / booking rate) count database-tab riders only.
+     Everything else in this section keeps the shared roster (database + queries data). If the database tab did not load,
+     the shared roster is used so the numbers never read zero. */
+  const dbIdSet=BOOKING_DB_LOADED&&BOOKING_DB_ROWS.length?new Set(BOOKING_DB_ROWS.map(r=>bookingNormalizeRiderId(r.id))):null,
+    topRoster=dbIdSet?BOOKING_ALL_VISIBLE.filter(row=>dbIdSet.has(bookingNormalizeRiderId(row.id))):BOOKING_ALL_VISIBLE,
+    topBooked=topRoster.filter(row=>row.isBooked).length;
+  $('bookingRosterTotal').textContent=NF(topRoster.length);
+  $('bookingRiderTotal').textContent=NF(topBooked);
+  $('bookingUnbookedTotal').textContent=NF(topRoster.length-topBooked);
   $('bookingHoursTotal').textContent=F1(BOOKING_ALL_VISIBLE.reduce((sum,row)=>sum+row.minutes,0)/60)+' ساعة';
-  $('bookingSupervisorRate').textContent=F1(BOOKING_ALL_VISIBLE.length?booked/BOOKING_ALL_VISIBLE.length*100:0)+'%';
+  $('bookingSupervisorRate').textContent=F1(topRoster.length?topBooked/topRoster.length*100:0)+'%';
   bookingRenderDailySummary(scopedRoster);
   $('bookingMessage').textContent=BOOKING_STATUS_MESSAGE;
   if($('bookingSupervisorPanel').style.display!=='none')bookingRenderSupervisorSummary();
